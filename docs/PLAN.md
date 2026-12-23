@@ -156,6 +156,13 @@ npm install
 npx expo start
 ```
 
+Unsere Icons in `assets/images/` heißen wie die der Vorlage und bleiben beim Kopieren
+erhalten. In `app.json` änderst du dafür noch drei Stellen:
+
+- `ios`: den Eintrag `icon` löschen, damit iOS unser `icon.png` statt des Expo-Logos nimmt
+- `android.adaptiveIcon.backgroundColor`: `#1F2120`
+- `expo-splash-screen`: `backgroundColor` auf `#1F2120`
+
 Meldet Expo Go auf dem Handy eine falsche SDK-Version, unterstützt die Store-App SDK 58 noch
 nicht. Dann nehmen wir `sdk-57` oder einen eigenen Development Build.
 
@@ -207,7 +214,7 @@ kein Umbau.
 
 ### Phase 8: Release · `chore/release-setup`
 
-- **Bauen:** App-Icon, Builds mit EAS, Changelog, Version `v0.1.0`
+- **Bauen:** Builds mit EAS, Changelog, Version `v0.1.0`
 - **Lernen:** Semantic Versioning, Signierung, Store-Regeln
 - **Fertig, wenn:** jemand anderes die App installieren und benutzen kann
 
