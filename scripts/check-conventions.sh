@@ -8,7 +8,7 @@ text="${2:-}"
 
 case "$kind" in
   branch)
-    pattern='^((feature|fix|chore|docs|refactor|test)/[a-z0-9]+(-[a-z0-9]+)*|(claude|dependabot)/.+)$'
+    pattern='^((feature|fix|chore|docs|refactor|test)/[a-z0-9]+(-[a-z0-9]+)*|dependabot/.+)$'
     example='feature/puzzle-feed'
     ;;
   commit)

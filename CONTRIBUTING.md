@@ -11,12 +11,12 @@ git config core.hooksPath .githooks
 ## Workflow
 
 1. Pick or open an issue.
-2. Create a branch from `development`.
+2. Create a branch from `main`.
 3. Make small commits, each with one purpose.
-4. Open a pull request into `development`.
+4. Open a pull request into `main`.
 5. Wait for green checks, then **squash and merge**. The PR title becomes the commit message.
 
-Never commit directly to `development`.
+Never commit directly to `main`.
 
 ## Branch names
 
@@ -31,7 +31,7 @@ Never commit directly to `development`.
 | `refactor/` | Restructuring, same behavior | `refactor/board-state` |
 | `test/` | Tests only | `test/cycle-schedule` |
 
-`claude/` and `dependabot/` are reserved for automated branches.
+`dependabot/` is reserved for automated dependency updates.
 
 ## Commit messages
 
