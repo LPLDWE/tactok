@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+subject="$(head -n 1 "$1")"
+
+# Messages that git writes itself, or that are squashed away later.
+case "$subject" in
+  "Merge "* | "fixup! "* | "squash! "*) exit 0 ;;
+esac
+
+"$(git rev-parse --show-toplevel)/scripts/check-conventions.sh" commit "$subject"
