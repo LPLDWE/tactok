@@ -5,7 +5,7 @@
 <h1 align="center">Tactok</h1>
 
 <p align="center">
-  <a href="docs/PLAN.md"><img src="https://img.shields.io/badge/status-planning-orange" alt="Status: planning"></a>
+  <a href="#roadmap"><img src="https://img.shields.io/badge/status-planning-orange" alt="Status: planning"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <a href="https://www.conventionalcommits.org/"><img src="https://img.shields.io/badge/commits-conventional-fe5196" alt="Conventional Commits"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="PRs welcome"></a>
@@ -133,7 +133,6 @@ tactok/
 ├── .github/      * CI, issue and pull request templates
 ├── .githooks/    * Commit message check
 ├── assets/       * App icon and logo
-├── docs/         * Project plan
 ├── scripts/      * Helper scripts
 └── src/
     ├── app/        Screens (Expo Router)
@@ -156,8 +155,6 @@ tactok/
 - [ ] Phase 6: puzzle packs and offline downloads
 - [ ] Phase 7: polish
 - [ ] Phase 8: first release
-
-Details are in the [project plan](docs/PLAN.md) (German).
 
 ### Want to Contribute?
 
