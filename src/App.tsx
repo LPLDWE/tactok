@@ -1,20 +1,38 @@
+import { Outfit_500Medium } from '@expo-google-fonts/outfit/500Medium';
+import { Outfit_700Bold } from '@expo-google-fonts/outfit/700Bold';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { PuzzleScreen } from './features/training/PuzzleScreen';
+import { samplePuzzles } from './features/training/samplePuzzles';
+import { colors } from './theme';
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts({
+    Outfit_500Medium,
+    Outfit_700Bold,
+  });
+
   return (
-    <View style={styles.container}>
-      <Text>Open up src/App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <GestureHandlerRootView style={styles.container}>
+      <SafeAreaProvider>
+        {/* The puzzle screen handles the bottom inset itself. */}
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+          {(fontsLoaded || fontError) && (
+            <PuzzleScreen puzzles={samplePuzzles} />
+          )}
+          <StatusBar style="light" />
+        </SafeAreaView>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: colors.background,
   },
 });
