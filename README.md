@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/images/logo.png" alt="Tactok logo: a white knight on a dark chessboard" width="180">
+  <img src="src/assets/images/logo.png" alt="Tactok logo: a white knight on a dark chessboard" width="180">
 </p>
 
 <h1 align="center">Tactok</h1>
@@ -132,9 +132,9 @@ This is the planned layout. Folders marked with `*` already exist.
 tactok/
 ├── .github/      * CI, issue and pull request templates
 ├── .githooks/    * Commit message check
-├── assets/       * App icon and logo
 ├── scripts/      * Helper scripts
-└── src/
+└── src/          * App code
+    ├── assets/     * App icon and logo
     ├── app/        Screens (Expo Router)
     ├── components/ UI building blocks, such as the board
     ├── features/   Feed, training, streak, packs
