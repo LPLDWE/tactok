@@ -11,7 +11,7 @@
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="PRs welcome"></a>
 </p>
 
-`Tactok` lets you train hard chess tactics in a vertical feed: swipe, solve, and repeat the same set until you see the patterns instantly.
+`Tactok` lets you train hard chess tactics in a sideways feed: swipe, solve, and repeat the same set until you see the patterns instantly.
 
 > [!WARNING]
 > Tactok is in the planning stage. There is no runnable app yet, and everything below describes what we are building.
@@ -23,6 +23,7 @@
 - [Tech Stack](#tech-stack)
 - [Usage](#usage)
   - [Solve a puzzle](#solve-a-puzzle)
+  - [Your rating](#your-rating)
   - [Keep your streak](#keep-your-streak)
 - [Training Method](#training-method)
 - [Puzzles](#puzzles)
@@ -77,12 +78,20 @@ git config core.hooksPath .githooks
 
 #### Solve a puzzle
 
-1. The opponent plays the first move.
-2. Drag a piece, or tap it and then its target square.
-3. Every correct move scores one point.
-4. Swipe up for the next puzzle.
+1. Swipe sideways to look through the puzzles, and tap one to start it.
+2. The opponent plays the first move.
+3. Drag a piece, or tap it and then its target square.
+4. Swipe to the next puzzle. Solved puzzles do not come back.
 
-If you are stuck, play a move anyway, as you would have to in a real game. You can only swipe on after an attempt.
+If you are stuck, play a move anyway, as you would have to in a real game. That unlocks the solution. Once you have started a puzzle, you can only swipe on after solving it or watching the solution.
+
+#### Your rating
+
+You start at 1500. Each puzzle changes your rating once, by up to 32 points (Elo):
+
+- Solve it without a mistake and it goes up, more for harder puzzles.
+- Play a wrong move or look at the solution and it goes down, more for easier puzzles.
+- Solve it with a tip and it stays the same.
 
 #### Keep your streak
 
@@ -167,6 +176,8 @@ Check out [`CONTRIBUTING.md`](CONTRIBUTING.md) for branch names, commit messages
 ---
 
 - Puzzles: [Lichess open database](https://database.lichess.org/), released under CC0.
+- Pieces: [Gioco](https://github.com/lichess-org/lila/tree/master/public/piece/gioco) by sadsnake1, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Not covered by the MIT license, non-commercial use only.
+- Font: [Outfit](https://fonts.google.com/specimen/Outfit), SIL Open Font License 1.1.
 - Training schedule: inspired by *The Woodpecker Method* by Axel Smith and Hans Tikkanen. Tactok is an independent project, is not affiliated with the authors or publisher, and contains no text or exercises from the book.
 
 ### License
