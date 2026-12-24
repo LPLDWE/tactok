@@ -1,8 +1,11 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { PuzzleResult } from '../../lib/elo';
 import { playMove, Position, Puzzle, sideToMove } from '../../lib/puzzle';
+import { vibrate } from './haptics';
 
 const AUTO_MOVE_DELAY_MS = 700;
+/** How long a move is marked as right or wrong. */
+const FEEDBACK_MS = 700;
 
 export type PuzzleStatus =
   | 'ready'
@@ -28,7 +31,13 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
     { fen: puzzle.fen, lastMove: null, isCheckmate: false },
   ]);
   const [viewedIndex, setViewedIndex] = useState(0);
-  const [wrongMove, setWrongMove] = useState<Position['lastMove']>(null);
+  // The last try, for as long as it is marked on the board.
+  const [feedback, setFeedback] = useState<{
+    square: string;
+    isCorrect: boolean;
+    position: Position;
+  } | null>(null);
+  const [isLastTryWrong, setIsLastTryWrong] = useState(false);
   const [hasAttempted, setHasAttempted] = useState(false);
   const [isTipShown, setIsTipShown] = useState(false);
   const [isSolutionShown, setIsSolutionShown] = useState(false);
@@ -38,19 +47,28 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
   const latestIndex = positions.length - 1;
   const latest = positions[latestIndex];
   const isFinished = latest.isCheckmate || latestIndex === puzzle.moves.length;
+  // A wrong move is only on the board while it is marked, then it is undone.
+  const wrongPosition =
+    feedback && !feedback.isCorrect ? feedback.position : null;
   // The opponent plays moves 0, 2, 4, ... and the player the ones in between.
   const isOpponentsTurn = !isFinished && latestIndex % 2 === 0;
   const isViewingLatest = viewedIndex === latestIndex;
   // The solution plays the player's moves too.
   const isAutoMove =
     isStarted && (isOpponentsTurn || (isSolutionShown && !isFinished));
-  const canMove = isStarted && !isFinished && !isAutoMove && isViewingLatest;
+  const canMove =
+    isStarted &&
+    !isFinished &&
+    !isAutoMove &&
+    isViewingLatest &&
+    !wrongPosition;
   const isSolved = isFinished && !isSolutionShown;
 
   function addPosition(position: Position) {
     setPositions([...positions, position]);
     setViewedIndex(positions.length);
-    setWrongMove(null);
+    setFeedback(null);
+    setIsLastTryWrong(false);
     setIsTipShown(false);
   }
 
@@ -73,7 +91,13 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
     return () => clearTimeout(timer);
   }, [isAutoMove, latestIndex]);
 
-  /** Returns true if the move was correct and is now on the board. */
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(null), FEEDBACK_MS);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
+  /** Returns true if the move is now on the board, even if only for a moment. */
   function tryMove(from: string, to: string): boolean {
     if (!canMove) return false;
     const expected = puzzle.moves[latestIndex];
@@ -84,24 +108,31 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
     // Any checkmate solves the puzzle, even if it is not the listed one.
     if (from + to === expected.slice(0, 4) || next.isCheckmate) {
       addPosition(next);
+      setFeedback({ square: to, isCorrect: true, position: next });
       if (next.isCheckmate || positions.length === puzzle.moves.length) {
         // Solving with a tip does not change the rating.
         if (!hasFailed && !hasUsedTip) onRated('solved');
         onFinish(true);
+        vibrate('solved');
+      } else {
+        vibrate('move');
       }
       return true;
     }
     fail();
-    setWrongMove({ from, to });
+    vibrate('wrong');
+    setFeedback({ square: to, isCorrect: false, position: next });
+    setIsLastTryWrong(true);
     setIsTipShown(false);
-    return false;
+    return true;
   }
 
   function step(direction: -1 | 1) {
     setViewedIndex((index) =>
       Math.min(Math.max(index + direction, 0), latestIndex),
     );
-    setWrongMove(null);
+    setFeedback(null);
+    setIsLastTryWrong(false);
   }
 
   let status: PuzzleStatus = 'yourTurn';
@@ -110,17 +141,20 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
   else if (isSolutionShown) status = 'solution';
   else if (!isViewingLatest) status = 'review';
   else if (isOpponentsTurn) status = 'opponent';
-  else if (wrongMove) status = 'wrong';
+  else if (isLastTryWrong) status = 'wrong';
   else if (isTipShown) status = 'tip';
 
   return {
-    position: positions[viewedIndex],
+    position: wrongPosition ?? positions[viewedIndex],
+    positions,
+    viewedIndex,
     playerSide: (sideToMove(puzzle.fen) === 'white' ? 'black' : 'white') as
       'white' | 'black',
     status,
-    wrongMove,
+    feedback,
     isStarted,
     isFinished,
+    isGameOver: isFinished || isSolutionShown,
     isPlaying: isStarted && !isFinished,
     tipSquare:
       isTipShown && canMove ? puzzle.moves[latestIndex].slice(0, 2) : null,
@@ -135,13 +169,13 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
     toggleTip: () => {
       setIsTipShown(!isTipShown);
       setHasUsedTip(true);
-      setWrongMove(null);
+      setIsLastTryWrong(false);
     },
     showSolution: () => {
       setIsSolutionShown(true);
       fail();
       setIsTipShown(false);
-      setWrongMove(null);
+      setIsLastTryWrong(false);
     },
   };
 }

@@ -4,6 +4,7 @@ import { Chessboard } from 'react-native-chessboardjs';
 import { giocoPieces } from '../assets/pieces/gioco';
 import { legalTargets, Position, Side, sideToMove } from '../lib/puzzle';
 import { colors, fonts } from '../theme';
+import { MoveBadge } from './MoveBadge';
 import { Piece, PieceType } from './Piece';
 
 const pieces = Object.fromEntries(
@@ -20,8 +21,11 @@ type BoardProps = {
   orientation: Side;
   width: number;
   canMove: boolean;
-  wrongMove: Position['lastMove'];
+  /** Marks the square of a move as right or wrong. */
+  feedback?: { square: string; isCorrect: boolean } | null;
   hintSquare: string | null;
+  /** Drawn as an arrow. */
+  bestMove?: Position['lastMove'];
   /** Returns false if the piece should go back to its square. */
   onMove: (from: string, to: string) => boolean;
 };
@@ -32,8 +36,9 @@ export function Board(props: BoardProps) {
     orientation,
     width,
     canMove,
-    wrongMove,
+    feedback,
     hintSquare,
+    bestMove,
     onMove,
   } = props;
   const { fen, lastMove } = position;
@@ -63,8 +68,6 @@ export function Board(props: BoardProps) {
 
   function highlightOf(square: string) {
     if (square === selected) return colors.selected;
-    if (square === wrongMove?.from || square === wrongMove?.to)
-      return colors.wrongMove;
     if (square === hintSquare) return colors.hint;
     if (square === lastMove?.from || square === lastMove?.to)
       return colors.lastMove;
@@ -91,6 +94,15 @@ export function Board(props: BoardProps) {
           dropSquareStyle: { borderWidth: 3, borderColor: colors.dropTarget },
           animationDurationInMs: 200,
           allowDrawingArrows: false,
+          arrows: bestMove
+            ? [
+                {
+                  startSquare: bestMove.from,
+                  endSquare: bestMove.to,
+                  color: colors.bestMove,
+                },
+              ]
+            : [],
           showNotation: false, // We draw our own, with the ranks on the right.
           canDragPiece: ({ piece }) => isMovable(piece.pieceType),
           onPieceDrag: ({ square }) => square && setSelection({ square, fen }),
@@ -142,6 +154,14 @@ export function Board(props: BoardProps) {
           },
         }}
       />
+      {feedback && (
+        <MoveBadge
+          square={feedback.square}
+          isCorrect={feedback.isCorrect}
+          orientation={orientation}
+          boardWidth={width}
+        />
+      )}
     </View>
   );
 }

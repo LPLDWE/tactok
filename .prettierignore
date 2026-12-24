@@ -1,0 +1,5 @@
+# Written by scripts/build-puzzles.mjs, one puzzle per line
+puzzles
+
+# Written by scripts/build-engine.mjs
+src/assets/stockfish

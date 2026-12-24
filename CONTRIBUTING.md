@@ -75,6 +75,15 @@ Note the difference: the branch is `feature/...`, the commit is `feat: ...`.
 - Add screenshots or a recording for UI changes.
 - Add tests for logic such as scoring, cycles and streaks.
 
+## Releases
+
+1. On GitHub, open **Releases > Draft a new release**.
+2. Create a tag on `main`, such as `v1.0.0`. It sets the version of the app.
+3. Publish the release. The `Release` workflow builds the APK and adds it to the assets.
+
+To only test the build, start the workflow by hand under **Actions > Release > Run workflow**.
+The APK is then an artifact of that run.
+
 ## Licenses
 
 Do not add puzzles, texts, piece sets, fonts or sounds unless their license allows it.

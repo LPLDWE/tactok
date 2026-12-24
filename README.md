@@ -51,7 +51,12 @@ We want a tactics app that:
 
 ---
 
-There is no app to install yet. To work on the project, clone it and enable the commit message check:
+Once a version is released, you can install it on Android:
+
+1. Open the [latest release](https://github.com/LPLDWE/tactok/releases/latest) on your phone and download the `.apk` file under *Assets*.
+2. Open the file and allow your browser to install apps.
+
+To work on the project, clone it and enable the commit message check:
 
 ```bash
 git clone https://github.com/LPLDWE/tactok.git
@@ -69,8 +74,9 @@ git config core.hooksPath .githooks
 | Navigation | Expo Router |
 | Gestures and animation | Gesture Handler, Reanimated |
 | Chess rules | chess.js |
+| Analysis | Stockfish 19 Lite (WebAssembly) in a WebView |
 | Local storage | expo-sqlite |
-| Puzzle packs | Static JSON on GitHub Pages |
+| Puzzle downloads | Static JSON on GitHub Pages |
 
 ### Usage
 
@@ -81,9 +87,11 @@ git config core.hooksPath .githooks
 1. Swipe sideways to look through the puzzles, and tap one to start it.
 2. The opponent plays the first move.
 3. Drag a piece, or tap it and then its target square.
-4. Swipe to the next puzzle. Solved puzzles do not come back.
+4. Swipe to the next puzzle. Finished puzzles come back in the next cycle.
 
 If you are stuck, play a move anyway, as you would have to in a real game. That unlocks the solution. Once you have started a puzzle, you can only swipe on after solving it or watching the solution.
+
+Under the board, the light bulb gives you a tip and the flag gives up and shows the solution. After the puzzle, a microscope takes the place of the flag. It opens the position on an analysis board, where you can try moves for both sides while Stockfish evaluates them. This works offline too.
 
 #### Your rating
 
@@ -92,6 +100,18 @@ You start at 1500. Each puzzle changes your rating once, by up to 32 points (Elo
 - Solve it without a mistake and it goes up, more for harder puzzles.
 - Play a wrong move or look at the solution and it goes down, more for easier puzzles.
 - Solve it with a tip and it stays the same.
+
+The crown next to your rating changes as you climb, and a new one gets its own moment on the screen:
+
+| Crown | From |
+| ----- | :--: |
+| Bronze | Start |
+| Silver | 1700 |
+| Gold | 1900 |
+| Emerald | 2100 |
+| Diamond | 2300 |
+| Ruby | 2500 |
+| Legend | 2700 |
 
 #### Keep your streak
 
@@ -117,19 +137,33 @@ You solve one set of puzzles, then solve the same set again in about half the ti
 
 Take at least one full day off between cycles.
 
+- Your set is what you finish in cycle 1, up to 250 puzzles in ascending difficulty.
+- The feed only shows today's portion: the puzzles left, divided by the days left. You can always solve more.
+- If a later cycle takes longer than its target, it goes on until the whole set is done.
+
 ### Puzzles
 
 ---
 
-Puzzles will come from the [Lichess open database](https://database.lichess.org/), filtered by:
+Puzzles come from the [Lichess open database](https://database.lichess.org/), filtered by:
 
-- Rating of 1800 or higher
+- Rating from 2200 to 2799
 - Popularity
 - Number of times played
 
+All puzzles are in one catalog in the `puzzles/` folder. It is cut into numbered batches of 50, and five batches in a row make a set of 250 in ascending difficulty.
+
+To add more puzzles, download [`lichess_db_puzzle.csv.zst`](https://database.lichess.org/lichess_db_puzzle.csv.zst) outside of the repo and run `npm run puzzles -- <path to the file>`. The first 20 MB of the file are enough to start with. New batches go to the end, and existing ones never change.
+
 #### Offline Use
 
-A starter set ships with the app. More packs can be downloaded once and then work without a connection.
+You always have puzzles with you. The first 50 ship with the app, and Tactok downloads the next 50 as soon as fewer than 50 new ones are left.
+
+- This happens by itself when you open the app and after every puzzle. Without a connection, Tactok tries again later.
+- Puzzles you have played stay on your device, so you can always repeat your set.
+- Before a longer time without internet, you can download more in the settings.
+
+The `puzzles/` folder is published on GitHub Pages by a workflow. To test with other puzzles, serve a folder on your computer and set `EXPO_PUBLIC_PUZZLES_URL` in `.env.local`.
 
 ### Project Structure
 
@@ -141,12 +175,13 @@ This is the planned layout. Folders marked with `*` already exist.
 tactok/
 ├── .github/      * CI, issue and pull request templates
 ├── .githooks/    * Commit message check
+├── puzzles/      * Puzzle catalog to download
 ├── scripts/      * Helper scripts
 └── src/          * App code
     ├── assets/     * App icon and logo
     ├── app/        Screens (Expo Router)
     ├── components/ UI building blocks, such as the board
-    ├── features/   Feed, training, streak, packs
+    ├── features/   Feed, training, streak, settings
     ├── lib/        Pure logic without React
     └── db/         SQLite schema and queries
 ```
@@ -161,7 +196,7 @@ tactok/
 - [ ] Phase 3: the feed
 - [ ] Phase 4: saving progress and cycles
 - [ ] Phase 5: streak and statistics
-- [ ] Phase 6: puzzle packs and offline downloads
+- [ ] Phase 6: offline downloads
 - [ ] Phase 7: polish
 - [ ] Phase 8: first release
 
@@ -177,6 +212,7 @@ Check out [`CONTRIBUTING.md`](CONTRIBUTING.md) for branch names, commit messages
 
 - Puzzles: [Lichess open database](https://database.lichess.org/), released under CC0.
 - Pieces: [Gioco](https://github.com/lichess-org/lila/tree/master/public/piece/gioco) by sadsnake1, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Not covered by the MIT license, non-commercial use only.
+- Engine: [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19.0.2, based on [Stockfish](https://github.com/official-stockfish/Stockfish), [GPL-3.0](src/assets/stockfish/COPYING.txt). Not covered by the MIT license. It runs unchanged, separate from the app code.
 - Font: [Outfit](https://fonts.google.com/specimen/Outfit), SIL Open Font License 1.1.
 - Training schedule: inspired by *The Woodpecker Method* by Axel Smith and Hans Tikkanen. Tactok is an independent project, is not affiliated with the authors or publisher, and contains no text or exercises from the book.
 

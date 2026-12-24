@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -7,7 +8,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Board } from '../../components/Board';
+import { BoardSkeleton } from '../../components/BoardSkeleton';
 import { Puzzle } from '../../lib/puzzle';
+import { AnalysisModal } from '../analysis/AnalysisModal';
 import { PuzzleControls } from './PuzzleControls';
 import { PuzzleFooter } from './PuzzleFooter';
 import { PuzzleEvents, usePuzzle } from './usePuzzle';
@@ -32,6 +35,8 @@ type PuzzlePageProps = PuzzleEvents & {
   /** The place in the row. */
   slot: number;
   isCurrent: boolean;
+  /** False while the board would make a swipe stutter. */
+  isBoardLoaded: boolean;
   hasPrevious: boolean;
   hasNext: boolean;
   boardWidth: number;
@@ -41,13 +46,25 @@ type PuzzlePageProps = PuzzleEvents & {
   /** 0 while browsing, 1 while playing. */
   focus: SharedValue<number>;
   onStart: () => void;
+  onSettings: () => void;
+  /** Set once every puzzle is finished. */
+  onContinue?: () => void;
 };
 
 export function PuzzlePage(props: PuzzlePageProps) {
   const { puzzle, slot, isCurrent, hasPrevious, hasNext } = props;
-  const { boardWidth, screenWidth } = props;
-  const { position, focus, onStart, onRated, onFinish } = props;
+  const { isBoardLoaded, boardWidth, screenWidth } = props;
+  const {
+    position,
+    focus,
+    onStart,
+    onSettings,
+    onContinue,
+    onRated,
+    onFinish,
+  } = props;
   const game = usePuzzle(puzzle, { onRated, onFinish });
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const pageStyle = useAnimatedStyle(() => ({
     transform: [
@@ -86,7 +103,7 @@ export function PuzzlePage(props: PuzzlePageProps) {
     game.start();
     onStart();
   }
-  const canStart = isCurrent && !game.isStarted;
+  const canStart = isCurrent && isBoardLoaded && !game.isStarted;
   // A gesture instead of a Pressable, because it fails as soon as you swipe.
   const tap = useTapGesture({
     enabled: canStart,
@@ -107,16 +124,25 @@ export function PuzzlePage(props: PuzzlePageProps) {
       pointerEvents={isCurrent ? 'box-none' : 'none'}
       aria-hidden={!isCurrent}
     >
-      <Animated.View style={[styles.board, boardStyle]}>
-        <Board
-          position={game.position}
-          orientation={game.playerSide}
-          width={boardWidth}
-          canMove={game.canMove}
-          wrongMove={game.wrongMove}
-          hintSquare={game.tipSquare}
-          onMove={game.tryMove}
-        />
+      <Animated.View
+        style={[
+          styles.board,
+          { width: boardWidth, height: boardWidth },
+          boardStyle,
+        ]}
+      >
+        {isBoardLoaded && (
+          <Board
+            position={game.position}
+            orientation={game.playerSide}
+            width={boardWidth}
+            canMove={game.canMove}
+            feedback={game.feedback}
+            hintSquare={game.tipSquare}
+            onMove={game.tryMove}
+          />
+        )}
+        {!isBoardLoaded && <BoardSkeleton width={boardWidth} />}
         {/* Covers the board, so that you swipe the page and not a piece. */}
         {!game.isPlaying && (
           <GestureDetector gesture={tap}>
@@ -137,20 +163,32 @@ export function PuzzlePage(props: PuzzlePageProps) {
         <PuzzleControls
           isStarted={game.isStarted}
           isTipShown={game.tipSquare !== null}
+          isGameOver={game.isGameOver}
           onBack={game.canStepBack ? game.stepBack : undefined}
           onForward={game.canStepForward ? game.stepForward : undefined}
           onTip={game.canMove ? game.toggleTip : undefined}
           // Like in a real game: try a move first, then you can see the solution.
           onSolution={game.canShowSolution ? game.showSolution : undefined}
+          onAnalyze={game.isFinished ? () => setIsAnalyzing(true) : undefined}
+          onSettings={game.isPlaying ? undefined : onSettings}
         />
       </Animated.View>
       <Animated.View style={[styles.footer, footerStyle]}>
         <PuzzleFooter
           playerSide={game.playerSide}
           status={game.status}
-          hint={game.isFinished ? hint : null}
+          hint={game.isFinished && !onContinue ? hint : null}
+          onContinue={onContinue}
         />
       </Animated.View>
+      <AnalysisModal
+        isOpen={isAnalyzing}
+        positions={game.positions}
+        startIndex={game.viewedIndex}
+        orientation={game.playerSide}
+        boardWidth={boardWidth}
+        onClose={() => setIsAnalyzing(false)}
+      />
     </Animated.View>
   );
 }

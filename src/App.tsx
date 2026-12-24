@@ -1,12 +1,13 @@
 import { Outfit_500Medium } from '@expo-google-fonts/outfit/500Medium';
 import { Outfit_700Bold } from '@expo-google-fonts/outfit/700Bold';
 import { useFonts } from 'expo-font';
+import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { PuzzleScreen } from './features/training/PuzzleScreen';
-import { samplePuzzles } from './features/training/samplePuzzles';
+import { setUpDatabase } from './db/setUp';
+import { TrainingScreen } from './features/training/TrainingScreen';
 import { colors } from './theme';
 
 export default function App() {
@@ -21,7 +22,9 @@ export default function App() {
         {/* The puzzle screen handles the bottom inset itself. */}
         <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
           {(fontsLoaded || fontError) && (
-            <PuzzleScreen puzzles={samplePuzzles} />
+            <SQLiteProvider databaseName="tactok.db" onInit={setUpDatabase}>
+              <TrainingScreen />
+            </SQLiteProvider>
           )}
           <StatusBar style="light" />
         </SafeAreaView>
