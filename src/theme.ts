@@ -11,9 +11,6 @@ export const colors = {
   text: '#ffffff',
   textMuted: '#a9b0ad',
   accent: '#4caf50',
-  accentPressed: '#3f9143',
-  // Icons and text on top of the accent.
-  onAccent: '#0b1f0d',
   error: '#ff8a80',
 
   // The core is the band, or the velvet of the closed crowns.
@@ -81,6 +78,13 @@ export const colors = {
     bottom: '#4a4a4a',
     core: '#8b8b8b',
     outline: '#b5b5b5',
+  },
+  tacticCamera: {
+    top: '#7fdb84',
+    bottom: '#2a7d33',
+    lens: '#0f2e16',
+    flash: '#ffd54f',
+    outline: '#eafbe9',
   },
 
   squareLight: '#ffffdd',

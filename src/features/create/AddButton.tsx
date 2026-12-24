@@ -1,7 +1,7 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TacticCamera } from '../../components/TacticCamera';
 import { colors } from '../../theme';
 
 /** Floats above the bottom right corner and opens the form for a new puzzle. */
@@ -11,7 +11,7 @@ export function AddButton({ onPress }: { onPress: () => void }) {
     <Animated.View
       entering={ZoomIn.duration(160)}
       exiting={ZoomOut.duration(120)}
-      style={[styles.place, { bottom: bottom + 20 }]}
+      style={[styles.place, { bottom: bottom + 16 }]}
     >
       <Pressable
         accessibilityRole="button"
@@ -19,21 +19,21 @@ export function AddButton({ onPress }: { onPress: () => void }) {
         onPress={onPress}
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
-        <MaterialIcons name="add" size={30} color={colors.onAccent} />
+        <TacticCamera size={46} />
       </Pressable>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  place: { position: 'absolute', right: 20 },
+  place: { position: 'absolute', right: 16 },
   button: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 66,
+    height: 66,
+    borderRadius: 33,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.surface,
   },
-  pressed: { backgroundColor: colors.accentPressed },
+  pressed: { backgroundColor: colors.surfacePressed },
 });
