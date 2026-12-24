@@ -1,12 +1,13 @@
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { DifficultyBars } from '../../components/DifficultyBars';
 import { RatingCrown } from '../../components/RatingCrown';
 import { StreakFlame } from '../../components/StreakFlame';
+import { crownFor, difficultyOf, MAX_DIFFICULTY } from '../../lib/ranks';
 import { colors, fonts } from '../../theme';
 import { RatingValue } from './RatingValue';
 
 type PuzzleHeaderProps = {
-  puzzleId: string;
   puzzleRating: number;
   /** The round changes with every new puzzle, so the number can roll again. */
   rating: { round: number; before: number; change: number | null };
@@ -16,13 +17,16 @@ type PuzzleHeaderProps = {
 
 // The player's own numbers are on the outside, the puzzle is in the middle.
 export function PuzzleHeader(props: PuzzleHeaderProps) {
-  const { puzzleId, puzzleRating, rating, streak } = props;
+  const { puzzleRating, rating, streak } = props;
   const days = streak === 1 ? 'day' : 'days';
+  const playerRating = rating.before + (rating.change ?? 0);
+  const crown = crownFor(playerRating);
+  const difficulty = difficultyOf(puzzleRating);
   return (
     <View style={styles.header}>
       <View style={[styles.side, styles.left]}>
         <Stat
-          icon={<RatingCrown size={28} />}
+          icon={<RatingCrown crown={crown} size={32} />}
           value={
             <RatingValue
               key={rating.round}
@@ -30,15 +34,21 @@ export function PuzzleHeader(props: PuzzleHeaderProps) {
               change={rating.change}
             />
           }
-          label={`Your rating: ${rating.before + (rating.change ?? 0)}`}
+          label={`Your rating: ${playerRating}, ${crown} crown`}
         />
       </View>
-      <View style={styles.puzzle}>
-        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-          Tactic #{puzzleId}
-        </Text>
-        <Text style={styles.puzzleRating} numberOfLines={1}>
-          Puzzle rating {puzzleRating}
+      <View
+        style={styles.puzzle}
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={`Puzzle rating: ${puzzleRating}, difficulty ${difficulty} of ${MAX_DIFFICULTY}`}
+      >
+        <View style={styles.puzzleRating}>
+          <Text style={styles.puzzleValue}>{puzzleRating}</Text>
+          <DifficultyBars level={difficulty} />
+        </View>
+        <Text style={styles.puzzleLabel} numberOfLines={1}>
+          Puzzle rating
         </Text>
       </View>
       <View style={[styles.side, styles.right]}>
@@ -90,13 +100,15 @@ const styles = StyleSheet.create({
   left: { alignItems: 'flex-start' },
   right: { alignItems: 'flex-end' },
   puzzle: { flexShrink: 1, alignItems: 'center' },
-  title: {
+  puzzleRating: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  puzzleValue: {
     color: colors.text,
     fontFamily: fonts.bold,
-    fontSize: 18,
-    lineHeight: 24,
+    fontSize: 22,
+    lineHeight: 26,
+    fontVariant: ['tabular-nums'],
   },
-  puzzleRating: {
+  puzzleLabel: {
     color: colors.textMuted,
     fontFamily: fonts.medium,
     fontSize: 13,

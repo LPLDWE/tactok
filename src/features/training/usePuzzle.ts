@@ -115,12 +115,15 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
 
   return {
     position: positions[viewedIndex],
+    positions,
+    viewedIndex,
     playerSide: (sideToMove(puzzle.fen) === 'white' ? 'black' : 'white') as
       'white' | 'black',
     status,
     wrongMove,
     isStarted,
     isFinished,
+    isGameOver: isFinished || isSolutionShown,
     isPlaying: isStarted && !isFinished,
     tipSquare:
       isTipShown && canMove ? puzzle.moves[latestIndex].slice(0, 2) : null,

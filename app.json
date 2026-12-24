@@ -22,7 +22,9 @@
       "favicon": "./src/assets/images/favicon.png"
     },
     "plugins": [
-      "expo-font"
+      "expo-font",
+      "expo-sqlite",
+      "expo-asset"
     ]
   }
 }

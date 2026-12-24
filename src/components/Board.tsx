@@ -22,6 +22,8 @@ type BoardProps = {
   canMove: boolean;
   wrongMove: Position['lastMove'];
   hintSquare: string | null;
+  /** Drawn as an arrow. */
+  bestMove?: Position['lastMove'];
   /** Returns false if the piece should go back to its square. */
   onMove: (from: string, to: string) => boolean;
 };
@@ -34,6 +36,7 @@ export function Board(props: BoardProps) {
     canMove,
     wrongMove,
     hintSquare,
+    bestMove,
     onMove,
   } = props;
   const { fen, lastMove } = position;
@@ -91,6 +94,15 @@ export function Board(props: BoardProps) {
           dropSquareStyle: { borderWidth: 3, borderColor: colors.dropTarget },
           animationDurationInMs: 200,
           allowDrawingArrows: false,
+          arrows: bestMove
+            ? [
+                {
+                  startSquare: bestMove.from,
+                  endSquare: bestMove.to,
+                  color: colors.bestMove,
+                },
+              ]
+            : [],
           showNotation: false, // We draw our own, with the ranks on the right.
           canDragPiece: ({ piece }) => isMovable(piece.pieceType),
           onPieceDrag: ({ square }) => square && setSelection({ square, fen }),

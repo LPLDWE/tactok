@@ -1,4 +1,10 @@
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { Piece } from '../../components/Piece';
 import { Side } from '../../lib/puzzle';
 import { colors, fonts } from '../../theme';
@@ -8,10 +14,11 @@ type PuzzleFooterProps = {
   playerSide: Side;
   status: PuzzleStatus;
   hint: string | null;
+  onContinue?: () => void;
 };
 
 export function PuzzleFooter(props: PuzzleFooterProps) {
-  const { playerSide, status, hint } = props;
+  const { playerSide, status, hint, onContinue } = props;
   const isTall = useWindowDimensions().height >= 740;
   const side = playerSide === 'white' ? 'White' : 'Black';
 
@@ -53,6 +60,15 @@ export function PuzzleFooter(props: PuzzleFooterProps) {
       </Text>
       {text && <Text style={styles.text}>{text}</Text>}
       {hint && <Text style={styles.hint}>{hint}</Text>}
+      {onContinue && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onContinue}
+          style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        >
+          <Text style={styles.buttonLabel}>Continue</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -77,6 +93,15 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
   },
+  button: {
+    marginTop: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 28,
+    borderRadius: 24,
+    backgroundColor: colors.surface,
+  },
+  pressed: { backgroundColor: colors.surfacePressed },
+  buttonLabel: { color: colors.accent, fontFamily: fonts.bold, fontSize: 18 },
   text: {
     color: colors.text,
     fontFamily: fonts.medium,
