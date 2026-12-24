@@ -213,11 +213,12 @@ async function getPuzzles(
     Pick<Puzzle, 'id' | 'fen'> & {
       rating: number;
       moves: string;
+      variations: string;
       is_own: 0 | 1;
       was_played: 0 | 1;
     }
   >(
-    `SELECT id, rating, fen, moves, is_own, EXISTS (
+    `SELECT id, rating, fen, moves, variations, is_own, EXISTS (
        SELECT 1 FROM attempts WHERE attempts.puzzle_id = puzzles.id
      ) AS was_played
      FROM puzzles
@@ -226,14 +227,18 @@ async function getPuzzles(
      LIMIT ?`,
     isFirst ? [limit] : [set, set, number, limit],
   );
-  return rows.map(({ id, fen, rating, moves, is_own, was_played }) => ({
-    id,
-    fen,
-    rating: is_own ? null : rating,
-    moves: moves.split(' '),
-    isOwn: is_own === 1,
-    wasPlayed: was_played === 1,
-  }));
+  return rows.map(
+    ({ id, fen, rating, moves, variations, is_own, was_played }) => ({
+      id,
+      fen,
+      rating: is_own ? null : rating,
+      lines: [moves, ...(variations ? variations.split(',') : [])].map((line) =>
+        line.split(' '),
+      ),
+      isOwn: is_own === 1,
+      wasPlayed: was_played === 1,
+    }),
+  );
 }
 
 function startOfDay(date: Date): Date {

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,53 +11,140 @@ import { Board } from '../../components/Board';
 import { ControlBar } from '../../components/ControlBar';
 import { IconButton } from '../../components/IconButton';
 import { TextButton } from '../../components/TextButton';
-import { playMove, Position, Side } from '../../lib/puzzle';
+import {
+  addMove,
+  finishLines,
+  Lines,
+  movesAfter,
+  removeMove,
+} from '../../lib/lines';
+import { playMove, positionAfter, Side, sideToMove } from '../../lib/puzzle';
 import { readSolution } from '../../lib/solution';
-import { formatLine } from '../../lib/uci';
+import { gameResult, nameMoves } from '../../lib/uci';
 import { colors, fonts } from '../../theme';
+import { LineList } from './LineList';
 import { PictureError, pickPicture, PictureSource } from './pickPicture';
 import { Reader, ReaderHandle } from './Reader';
+import { Solver, SolverHandle } from './Solver';
+import { SolverPanel } from './SolverPanel';
 
 type SolutionStepProps = {
   /** The position with the player to move. */
   fen: string;
   orientation: Side;
-  onSave: (moves: string[]) => Promise<void>;
+  onSave: (lines: Lines) => Promise<void>;
   onError: (message: string) => void;
 };
 
 type Status =
-  { type: 'idle' | 'reading' | 'saving' } | { type: 'read'; count: number };
+  | { type: 'idle' | 'thinking' | 'reading' | 'saving' }
+  /** With the name of the brilliant move, if there is one. */
+  | { type: 'suggested'; brilliant: string | null }
+  | { type: 'read'; count: number };
 
-/** The solution: played on the board for both sides, or read from a picture. */
+type Origin = { lines: Lines; played: string[] };
+
+/**
+ * The solution: read from a picture, suggested by Stockfish or played on the
+ * board. All of them can be changed, and have variations.
+ */
 export function SolutionStep(props: SolutionStepProps) {
   const { fen, orientation, onSave, onError } = props;
   const { width, height } = useWindowDimensions();
   const reader = useRef<ReaderHandle>(null);
-  const [moves, setMoves] = useState<string[]>([]);
-  /** How many of the moves are on the board. */
+  const solver = useRef<SolverHandle>(null);
+  const [lines, setLines] = useState<Lines>([]);
+  /** The line that the arrows step through. */
+  const [line, setLine] = useState<string[]>([]);
+  /** How many of its moves are on the board. */
   const [shown, setShown] = useState(0);
   const [status, setStatus] = useState<Status>({ type: 'idle' });
+  const [hasNoEngine, setHasNoEngine] = useState(false);
+  /** How many moves Stockfish suggests, or null to let it decide. */
+  const [length, setLength] = useState<number | null>(null);
+  /** Where the last suggestion started, until something else is changed. */
+  const [origin, setOrigin] = useState<Origin | null>(null);
 
-  const position = positionAfter(fen, moves.slice(0, shown));
-  const boardWidth = Math.floor(Math.min(width, height * 0.5) / 8) * 8;
+  const played = line.slice(0, shown);
+  const position = positionAfter(fen, played);
+  const boardWidth = Math.floor(Math.min(width, height * 0.42) / 8) * 8;
+  const isThinking = status.type === 'thinking';
   const isBusy = status.type === 'reading' || status.type === 'saving';
-  // The player has the last move, so an answer after it does not count.
-  const solution = moves.length % 2 === 0 ? moves.slice(0, -1) : moves;
+  const solution = finishLines(lines);
+  const isPlayersMove = shown % 2 === 1;
+  const choices = shown > 0 ? movesAfter(lines, played.slice(0, -1)).length : 0;
+
+  /** Lets Stockfish go on from a position in the solution. */
+  async function suggest(from: Origin, moveCount: number | null) {
+    const start = positionAfter(fen, from.played).fen;
+    let brilliant: string | null = null;
+    setOrigin(from);
+    setLines(from.lines);
+    setLine(from.played);
+    setShown(from.played.length);
+    setStatus({ type: 'thinking' });
+    const isDone = await solver.current?.suggest(
+      start,
+      { player: sideToMove(fen), length: moveCount },
+      (suggestion) => {
+        const { moves } = suggestion;
+        let next = from.lines;
+        moves.forEach((move, index) => {
+          const before = [...from.played, ...moves.slice(0, index)];
+          next = addMove(next, before, move);
+        });
+        setLines(next);
+        setLine([...from.played, ...moves]);
+        if (suggestion.brilliant !== null) {
+          brilliant = nameMoves(start, moves)[suggestion.brilliant];
+        }
+      },
+    );
+    // Whatever stopped it has set another status.
+    if (isDone) setStatus({ type: 'suggested', brilliant });
+  }
+
+  function stop() {
+    solver.current?.stop();
+    setOrigin(null);
+    setStatus({ type: 'idle' });
+  }
 
   function tryMove(from: string, to: string): boolean {
-    const next = playMove(position.fen, from + to);
+    // A known move can also be a promotion to another piece.
+    const known = movesAfter(lines, played).find(
+      (move) => move.slice(0, 4) === from + to,
+    );
+    const next = playMove(position.fen, known ?? from + to);
     if (!next) return false;
-    setStatus({ type: 'idle' });
-    // The same move keeps the moves after it, any other one replaces them.
-    if (moves[shown]?.slice(0, 4) !== from + to) {
-      setMoves([...moves.slice(0, shown), from + to]);
-    }
-    setShown(shown + 1);
+    stop();
+    const path = [...played, known ?? from + to];
+    const changed = addMove(lines, played, path[shown]);
+    setLines(changed);
+    showMove(changed, path);
     return true;
   }
 
+  /** Shows the last one of the moves, with the arrows on a line through it. */
+  function showMove(all: Lines, path: string[]) {
+    const isOnPath = (other: string[]) =>
+      path.every((move, index) => other[index] === move);
+    // Stays on the line of the arrows if possible.
+    setLine(
+      [line, ...all].filter(isOnPath).find((l) => all.includes(l)) ?? path,
+    );
+    setShown(path.length);
+  }
+
+  function remove() {
+    stop();
+    const changed = removeMove(lines, played);
+    setLines(changed);
+    showMove(changed, played.slice(0, -1));
+  }
+
   async function read(source: PictureSource) {
+    stop();
     try {
       // Cropping helps, because a page is full of other solutions.
       const picture = await pickPicture(source, { canCrop: true });
@@ -69,8 +157,9 @@ export function SolutionStep(props: SolutionStepProps) {
           'No solution found that fits this position. Try a sharper photo, or play the moves.',
         );
       }
-      setMoves(found);
-      setShown(found.length);
+      setLines([found]);
+      setLine(found);
+      setShown(0);
       setStatus({ type: 'read', count: found.length });
     } catch (error) {
       console.warn('Could not read the solution', error);
@@ -95,17 +184,23 @@ export function SolutionStep(props: SolutionStepProps) {
   }
 
   let text =
-    'Play the best moves for both sides, or take a photo of the solution.';
-  if (status.type === 'reading') text = 'Reading the solution';
-  else if (status.type === 'read') {
+    'Take a photo of the solution, ask Stockfish, or play the moves yourself.';
+  if (isThinking) text = 'Stockfish is looking for the solution.';
+  else if (status.type === 'reading') text = 'Reading the solution.';
+  else if (choices > 1) {
+    text = isPlayersMove
+      ? `${choices} moves count as right here. Delete the wrong ones.`
+      : `The opponent has ${choices} answers here and plays one of them.`;
+  } else if (status.type === 'suggested') {
+    text = status.brilliant
+      ? `The brilliant move is ${status.brilliant}. Play other moves to change the solution.`
+      : 'Suggested by Stockfish. Play other moves to change it.';
+  } else if (status.type === 'read') {
     text = `${status.count} ${status.count === 1 ? 'move' : 'moves'} read. Go through them before you save.`;
-  } else if (moves.length > 0 && moves.length % 2 === 0) {
+  } else if (line.length > 0 && line.length % 2 === 0) {
     text = 'The solution ends with your move, so the last one is left out.';
-  } else if (moves.length > 0) {
-    text =
-      shown === moves.length && position.isCheckmate
-        ? 'Checkmate. You can save the puzzle.'
-        : 'Save the puzzle, or play on.';
+  } else if (lines.length > 0) {
+    text = 'Play another move to add a variation.';
   }
 
   return (
@@ -131,22 +226,14 @@ export function SolutionStep(props: SolutionStepProps) {
             color={colors.accent}
             label="Next move"
             onPress={
-              shown < moves.length ? () => setShown(shown + 1) : undefined
+              shown < line.length ? () => setShown(shown + 1) : undefined
             }
           />
           <IconButton
-            icon="undo"
+            icon="delete-outline"
             color={colors.accent}
-            label="Remove the last move"
-            onPress={
-              moves.length > 0 && !isBusy
-                ? () => {
-                    setMoves(moves.slice(0, -1));
-                    setShown(moves.length - 1);
-                    setStatus({ type: 'idle' });
-                  }
-                : undefined
-            }
+            label="Delete this move and what follows it"
+            onPress={shown > 0 && !isBusy ? remove : undefined}
           />
           <IconButton
             icon="photo-camera"
@@ -162,48 +249,76 @@ export function SolutionStep(props: SolutionStepProps) {
           />
         </ControlBar>
         <View style={styles.words}>
-          {moves.length > 0 && (
-            <Text style={styles.line}>{formatLine(fen, moves)}</Text>
+          <View style={styles.status}>
+            {(isThinking || status.type === 'reading') && (
+              <ActivityIndicator color={colors.accent} />
+            )}
+            <Text style={styles.text} accessibilityLiveRegion="polite">
+              {text}
+            </Text>
+          </View>
+          <LineList
+            fen={fen}
+            lines={lines}
+            played={played}
+            onSelect={(selected, moveCount) => {
+              setLine(selected);
+              setShown(moveCount);
+            }}
+          />
+          {!hasNoEngine && (
+            <SolverPanel
+              length={length}
+              isThinking={isThinking}
+              isFromHere={shown > 0}
+              onLengthChange={(next) => {
+                setLength(next);
+                // Shows at once what the other length looks like.
+                if (origin) suggest(origin, next);
+              }}
+              onStart={
+                isBusy || gameResult(position.fen)
+                  ? undefined
+                  : () => suggest({ lines, played }, length)
+              }
+              onStop={stop}
+            />
           )}
-          <Text style={styles.text} accessibilityLiveRegion="polite">
-            {text}
-          </Text>
         </View>
       </ScrollView>
       <View style={styles.action}>
         <TextButton
           label="Save puzzle"
-          onPress={solution.length > 0 && !isBusy ? save : undefined}
+          onPress={
+            solution.length > 0 && !isBusy && !isThinking ? save : undefined
+          }
         />
       </View>
       <Reader page="text" ref={reader} />
+      {!hasNoEngine && (
+        <Solver
+          ref={solver}
+          onError={() => {
+            setHasNoEngine(true);
+            setStatus({ type: 'idle' });
+            onError('Stockfish could not start. Play the moves yourself.');
+          }}
+        />
+      )}
     </>
-  );
-}
-
-function positionAfter(fen: string, moves: string[]): Position {
-  return moves.reduce<Position>(
-    (position, move) => playMove(position.fen, move) ?? position,
-    { fen, lastMove: null, isCheckmate: false },
   );
 }
 
 const styles = StyleSheet.create({
   content: { alignItems: 'center', gap: 16, paddingBottom: 12 },
-  words: { alignSelf: 'stretch', gap: 8, paddingHorizontal: 24 },
-  line: {
-    color: colors.text,
-    fontFamily: fonts.bold,
-    fontSize: 20,
-    lineHeight: 28,
-    textAlign: 'center',
-  },
+  words: { alignSelf: 'stretch', gap: 10, paddingHorizontal: 20 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   text: {
+    flex: 1,
     color: colors.textMuted,
     fontFamily: fonts.medium,
     fontSize: 16,
     lineHeight: 22,
-    textAlign: 'center',
   },
   action: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
 });

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from '../../components/IconButton';
 import { Toast } from '../../components/Toast';
 import { saveOwnPuzzle } from '../../db/ownPuzzles';
+import type { Lines } from '../../lib/lines';
 import {
   EMPTY_BOARD,
   sideAtBottom,
@@ -78,10 +79,10 @@ function Create({ onClose, onSaved }: CreateProps) {
     else backToSource();
   }
 
-  async function save(moves: string[]) {
+  async function save(lines: Lines) {
     await saveOwnPuzzle(db, {
       fen: toFen(draft.pieces, draft.sideToMove),
-      moves,
+      lines,
     });
     onSaved();
   }

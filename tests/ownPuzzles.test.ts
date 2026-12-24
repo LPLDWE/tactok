@@ -8,7 +8,7 @@ import { saveBatch } from '../src/db/stock';
 import { getTraining, saveAttempt } from '../src/db/training';
 
 const FEN = '3r2k1/5ppp/8/8/8/8/4Q3/4R1K1 w - - 0 1';
-const MOVES = ['e2e8', 'd8e8', 'e1e8'];
+const LINES = [['e2e8', 'd8e8', 'e1e8'], ['e2d2']];
 
 /** The part of expo-sqlite that the app uses, on top of the SQLite in Node. */
 function openDatabase(): SQLiteDatabase {
@@ -56,7 +56,7 @@ async function openWithTwoPuzzles() {
     id,
     rating: 2200,
     fen: FEN,
-    moves: MOVES,
+    lines: LINES,
     isOwn: false,
   }));
   await saveBatch(db, 1, puzzles);
@@ -65,11 +65,11 @@ async function openWithTwoPuzzles() {
 
 test('shows an own puzzle first, without a rating', async () => {
   const db = await openWithTwoPuzzles();
-  await saveOwnPuzzle(db, { fen: FEN, moves: MOVES });
+  await saveOwnPuzzle(db, { fen: FEN, lines: LINES });
   const { puzzles } = await openTraining(db, new Date(2026, 0, 1));
   assert.equal(puzzles[0].isOwn, true);
   assert.equal(puzzles[0].rating, null);
-  assert.deepEqual(puzzles[0].moves, MOVES);
+  assert.deepEqual(puzzles[0].lines, LINES);
 });
 
 test('adds an own puzzle to a set that is already repeated', async () => {
@@ -80,7 +80,7 @@ test('adds an own puzzle to a set that is already repeated', async () => {
   const now = new Date(2026, 1, 10);
   assert.equal((await openTraining(db, now)).total, 1);
 
-  await saveOwnPuzzle(db, { fen: FEN, moves: MOVES });
+  await saveOwnPuzzle(db, { fen: FEN, lines: LINES });
   const training = await openTraining(db, now);
   assert.equal(training.cycle.number, 2);
   assert.equal(training.total, 2);
