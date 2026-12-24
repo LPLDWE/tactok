@@ -189,7 +189,7 @@ Everything runs offline in two hidden web pages in `src/assets/reader`. Their so
 2. `network.mjs` is a small neural network that says which piece is on a square and how certain it is.
 3. Tesseract reads the text of a solution. It cannot read the small pieces that many books print instead of letters, but it gets the squares. `src/lib/solution.ts` then keeps only moves that are legal in the position.
 
-The network was trained on generated diagrams only, not on pages from books. After a change in `scripts/reader`, run `npm run reader`. To update Tesseract, see the comment in `scripts/build-reader.mjs`.
+The network was trained on generated diagrams only, not on pages from books. The diagrams were drawn with the piece sets of the Ubuntu package `pychess` and with free chess fonts, none of which are part of this repository. After a change in `scripts/reader`, run `npm run reader`. To update Tesseract, see the comment in `scripts/build-reader.mjs`.
 
 ### Project Structure
 
