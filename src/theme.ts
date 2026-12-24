@@ -56,6 +56,13 @@ export const colors = {
       outline: '#fff8dc',
     },
   },
+  // Every crown that is not earned yet, whatever its own colors are.
+  crownLocked: {
+    top: '#5c5c5c',
+    bottom: '#3a3a3a',
+    core: '#747474',
+    outline: '#8c8c8c',
+  },
   // One for each level, from easy to hard.
   difficulty: ['#81c784', '#d4e157', '#ffca28', '#ff8f3d', '#ff5a52'],
   flameLit: {
@@ -70,6 +77,11 @@ export const colors = {
     core: '#8b8b8b',
     outline: '#b5b5b5',
   },
+  // The days in the calendar, with the number on top.
+  streakSolved: '#ffb300',
+  onStreakSolved: '#121212',
+  streakRest: '#4d3a14',
+  onStreakRest: '#ffd98a',
 
   squareLight: '#ffffdd',
   squareDark: '#86a666',

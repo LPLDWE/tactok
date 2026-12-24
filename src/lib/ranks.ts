@@ -1,5 +1,5 @@
 // From the lowest to the highest. New players start with bronze.
-const CROWNS = [
+export const CROWNS = [
   { name: 'bronze', from: 0 },
   { name: 'silver', from: 1700 },
   { name: 'gold', from: 1900 },
