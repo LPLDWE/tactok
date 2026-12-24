@@ -3,3 +3,7 @@ puzzles
 
 # Written by scripts/build-engine.mjs
 src/assets/stockfish
+
+# Written by scripts/build-reader.mjs
+src/assets/reader
+scripts/reader/network.json

@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { inTransaction } from './transaction';
 
-const DATABASE_VERSION = 4;
+const DATABASE_VERSION = 5;
 
 /**
  * Brings the database on this device up to date. Never change a released
@@ -23,6 +23,7 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
     if (version < 2) await db.execAsync(VERSION_2);
     if (version < 3) await db.execAsync(VERSION_3);
     if (version < 4) await db.execAsync(VERSION_4);
+    if (version < 5) await db.execAsync(VERSION_5);
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
   });
 }
@@ -98,4 +99,11 @@ const VERSION_4 = `
   INSERT INTO catalog (id, next_batch, batch_count) VALUES (1, 1, 1);
 
   CREATE INDEX puzzles_by_position ON puzzles (position);
+`;
+
+// is_own: added by the player. These have the position and the rating 0, so they
+// come before all others.
+const VERSION_5 = `
+  ALTER TABLE puzzles ADD COLUMN
+    is_own INTEGER NOT NULL DEFAULT 0 CHECK (is_own IN (0, 1));
 `;

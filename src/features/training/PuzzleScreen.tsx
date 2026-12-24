@@ -14,6 +14,7 @@ import type { PlayerProgress } from '../../db/progress';
 import type { Attempt, TrainingPuzzle } from '../../db/training';
 import { PuzzleResult, ratingChange } from '../../lib/elo';
 import { Crown, crownFor } from '../../lib/ranks';
+import { AddButton } from '../create/AddButton';
 import { RatingSheet } from '../progress/RatingSheet';
 import { StreakSheet } from '../progress/StreakSheet';
 import { CrownCelebration } from './CrownCelebration';
@@ -35,12 +36,14 @@ type PuzzleScreenProps = {
   /** Called from the last puzzle, once all are finished. */
   onContinue: () => void;
   onSettings: () => void;
+  /** The button for new puzzles is only there while nothing is played. */
+  onAdd: () => void;
 };
 
 /** Swipe sideways between puzzles, tap one to play it, then swipe on. */
 export function PuzzleScreen(props: PuzzleScreenProps) {
   const { puzzles, startRating, progress } = props;
-  const { onAttempt, onContinue, onSettings } = props;
+  const { onAttempt, onContinue, onSettings, onAdd } = props;
   const { width, height } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   // Every puzzle has a slot in the row. When one is removed, the puzzles on its far
@@ -174,6 +177,8 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
   }
 
   function handleRated(puzzle: TrainingPuzzle, result: PuzzleResult) {
+    // Without a rating there is nothing to compare with.
+    if (puzzle.rating === null) return;
     // Every puzzle changes the rating only once, not again in later cycles.
     if (puzzle.wasPlayed || finishedIds.includes(puzzle.id)) return;
     const change = ratingChange(rating.before, puzzle.rating, result);
@@ -245,6 +250,7 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
           })}
         </View>
       </GestureDetector>
+      {!isPlaying && <AddButton onPress={onAdd} />}
       <RatingSheet
         isOpen={openSheet === 'rating'}
         rating={rating.before + (rating.change ?? 0)}

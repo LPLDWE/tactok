@@ -164,8 +164,9 @@ async function getProgress(
 ): Promise<{ done: number; total: number }> {
   const done = await count(db, PUZZLES_IN_CYCLE, [set, number]);
   if (number > 1) {
-    // What was played in the first cycle is the set.
-    return { done, total: await count(db, PUZZLES_IN_CYCLE, [set, 1]) };
+    // What was played before is the set. New puzzles of the player join it.
+    const played = await count(db, PUZZLES_IN_SET, [set]);
+    return { done, total: played + (await count(db, NEW_OWN_PUZZLES, [])) };
   }
   // What is not downloaded yet counts too. Otherwise a set would end too early
   // after a long time without a connection.
@@ -205,23 +206,32 @@ async function getPuzzles(
   const isFirst = number === 1;
   const isLeft = isFirst
     ? IS_UNUSED
-    : `${WAS_PLAYED_IN_CYCLE} AND NOT ${WAS_PLAYED_IN_CYCLE}`;
+    : `(${WAS_PLAYED_IN_SET} OR (is_own = 1 AND ${IS_UNUSED}))
+       AND NOT ${WAS_PLAYED_IN_CYCLE}`;
   // The catalog is in ascending difficulty too, but starts over for every set.
   const rows = await db.getAllAsync<
-    Omit<Puzzle, 'moves'> & { moves: string; was_played: 0 | 1 }
+    Pick<Puzzle, 'id' | 'fen'> & {
+      rating: number;
+      moves: string;
+      is_own: 0 | 1;
+      was_played: 0 | 1;
+    }
   >(
-    `SELECT id, rating, fen, moves, EXISTS (
+    `SELECT id, rating, fen, moves, is_own, EXISTS (
        SELECT 1 FROM attempts WHERE attempts.puzzle_id = puzzles.id
      ) AS was_played
      FROM puzzles
      WHERE ${isLeft}
      ORDER BY ${isFirst ? 'position' : 'rating'}, id
      LIMIT ?`,
-    isFirst ? [limit] : [set, 1, set, number, limit],
+    isFirst ? [limit] : [set, set, number, limit],
   );
-  return rows.map(({ was_played, moves, ...row }) => ({
-    ...row,
+  return rows.map(({ id, fen, rating, moves, is_own, was_played }) => ({
+    id,
+    fen,
+    rating: is_own ? null : rating,
     moves: moves.split(' '),
+    isOwn: is_own === 1,
     wasPlayed: was_played === 1,
   }));
 }
@@ -234,6 +244,19 @@ const PUZZLES_IN_CYCLE = `
   SELECT COUNT(DISTINCT attempts.puzzle_id) AS count
   FROM attempts JOIN cycles ON cycles.id = attempts.cycle_id
   WHERE cycles.set_number = ? AND cycles.number = ?`;
+
+const PUZZLES_IN_SET = `
+  SELECT COUNT(DISTINCT attempts.puzzle_id) AS count
+  FROM attempts JOIN cycles ON cycles.id = attempts.cycle_id
+  WHERE cycles.set_number = ?`;
+
+const NEW_OWN_PUZZLES = `
+  SELECT COUNT(*) AS count FROM puzzles WHERE is_own = 1 AND ${IS_UNUSED}`;
+
+const WAS_PLAYED_IN_SET = `EXISTS (
+  SELECT 1 FROM attempts JOIN cycles ON cycles.id = attempts.cycle_id
+  WHERE attempts.puzzle_id = puzzles.id AND cycles.set_number = ?
+)`;
 
 const WAS_PLAYED_IN_CYCLE = `EXISTS (
   SELECT 1 FROM attempts JOIN cycles ON cycles.id = attempts.cycle_id

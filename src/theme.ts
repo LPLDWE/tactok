@@ -2,6 +2,8 @@ export const colors = {
   background: '#121212',
   surface: '#1e1e1e',
   surfacePressed: '#2b2b2b',
+  // The active one of several choices on a surface.
+  selectedTool: '#3f4a42',
   border: '#343434',
   // Behind a message that covers the screen.
   scrim: 'rgba(0, 0, 0, 0.88)',
@@ -76,6 +78,11 @@ export const colors = {
     bottom: '#4a4a4a',
     core: '#8b8b8b',
     outline: '#b5b5b5',
+  },
+  tacticScan: {
+    top: '#69e29b',
+    bottom: '#1b8a4a',
+    outline: '#e3fcee',
   },
 
   squareLight: '#ffffdd',

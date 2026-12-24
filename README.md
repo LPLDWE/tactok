@@ -23,11 +23,13 @@
 - [Tech Stack](#tech-stack)
 - [Usage](#usage)
   - [Solve a puzzle](#solve-a-puzzle)
+  - [Add your own puzzles](#add-your-own-puzzles)
   - [Your rating](#your-rating)
   - [Keep your streak](#keep-your-streak)
 - [Training Method](#training-method)
 - [Puzzles](#puzzles)
   - [Offline Use](#offline-use)
+- [Read a Puzzle From a Picture](#read-a-puzzle-from-a-picture)
 - [Project Structure](#project-structure)
 - [Roadmap](#roadmap)
 - [Want to Contribute?](#want-to-contribute)
@@ -75,6 +77,7 @@ git config core.hooksPath .githooks
 | Gestures and animation | Gesture Handler, Reanimated |
 | Chess rules | chess.js |
 | Analysis | Stockfish 19 Lite (WebAssembly) in a WebView |
+| Reading pictures | Own board finder and small neural network, Tesseract (WebAssembly) for text, in a WebView |
 | Local storage | expo-sqlite |
 | Puzzle downloads | Static JSON on GitHub Pages |
 
@@ -92,6 +95,17 @@ git config core.hooksPath .githooks
 If you are stuck, play a move anyway, as you would have to in a real game. That unlocks the solution. Once you have started a puzzle, you can only swipe on after solving it or watching the solution.
 
 Under the board, the light bulb gives you a tip and the flag gives up and shows the solution. After the puzzle, a microscope takes the place of the flag. It opens the position on an analysis board, where you can try moves for both sides while Stockfish evaluates them. This works offline too.
+
+#### Add your own puzzles
+
+1. Tap the knight in the frame at the bottom right.
+2. Take a photo of a diagram, choose a screenshot, or set up the board yourself. If there are several diagrams in the picture, tap the one you want.
+3. Check the position. Squares that were hard to read are marked, and you can lay your picture over the board to compare. Choose who is to move.
+4. Play the solution for both sides, or take a photo of it. A page with many solutions is fine, Tactok looks for the one that fits the position.
+
+Your puzzles come first in the feed and join the set you are training. You play the first move in them, like in a book. They do not change your rating.
+
+Pictures never leave your device. Your puzzles are only for you, so do not add positions from books to this repository.
 
 #### Your rating
 
@@ -169,6 +183,18 @@ You always have puzzles with you. The first 50 ship with the app, and Tactok dow
 
 The `puzzles/` folder is published on GitHub Pages by a workflow. To test with other puzzles, serve a folder on your computer and set `EXPO_PUBLIC_PUZZLES_URL` in `.env.local`.
 
+### Read a Puzzle From a Picture
+
+---
+
+Everything runs offline in two hidden web pages in `src/assets/reader`. Their source is in `scripts/reader`:
+
+1. `board.mjs` looks for the corners where four squares meet, joins them to a grid of 8 x 8 and straightens it. That also works for photos taken at an angle.
+2. `network.mjs` is a small neural network that says which piece is on a square and how certain it is.
+3. Tesseract reads the text of a solution. It cannot read the small pieces that many books print instead of letters, but it gets the squares. `src/lib/solution.ts` then keeps only moves that are legal in the position.
+
+The network was trained on generated diagrams only, not on pages from books. The diagrams were drawn with the piece sets of the Ubuntu package `pychess` and with free chess fonts, none of which are part of this repository. After a change in `scripts/reader`, run `npm run reader`. To update Tesseract, see the comment in `scripts/build-reader.mjs`.
+
 ### Project Structure
 
 ---
@@ -181,6 +207,7 @@ tactok/
 ├── .githooks/    * Commit message check
 ├── puzzles/      * Puzzle catalog to download
 ├── scripts/      * Helper scripts
+├── tests/        * Tests, run them with npm test
 └── src/          * App code
     ├── assets/     * App icon and logo
     ├── app/        Screens (Expo Router)
@@ -217,6 +244,7 @@ Check out [`CONTRIBUTING.md`](CONTRIBUTING.md) for branch names, commit messages
 - Puzzles: [Lichess open database](https://database.lichess.org/), released under CC0.
 - Pieces: [Gioco](https://github.com/lichess-org/lila/tree/master/public/piece/gioco) by sadsnake1, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Not covered by the MIT license, non-commercial use only.
 - Engine: [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19.0.2, based on [Stockfish](https://github.com/official-stockfish/Stockfish), [GPL-3.0](src/assets/stockfish/COPYING.txt). Not covered by the MIT license. It runs unchanged, separate from the app code.
+- Text recognition: [Tesseract](https://github.com/tesseract-ocr/tesseract) through [tesseract.js-core](https://github.com/naptha/tesseract.js-core) 6.1.2, with the English model from [tessdata_best](https://github.com/tesseract-ocr/tessdata_best), [Apache-2.0](src/assets/reader/LICENSE.txt).
 - Font: [Outfit](https://fonts.google.com/specimen/Outfit), SIL Open Font License 1.1.
 - Training schedule: inspired by *The Woodpecker Method* by Axel Smith and Hans Tikkanen. Tactok is an independent project, is not affiliated with the authors or publisher, and contains no text or exercises from the book.
 
