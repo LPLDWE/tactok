@@ -65,7 +65,7 @@ export function PuzzleHeader(props: PuzzleHeaderProps) {
             </Text>
           }
           label={`Streak: ${streak} ${days}`}
-          hint="Shows your streak calendar"
+          hint="Shows your longest streak"
           onPress={onStreakPress}
         />
       </View>

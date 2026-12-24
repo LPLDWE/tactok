@@ -4,7 +4,7 @@ import { Cycle, dayNumber, lastTrainingDay } from './woodpecker';
 const MAX_REST_DAYS = 7;
 
 /** Both hold day numbers, see dayNumber. */
-export type StreakDays = {
+type StreakDays = {
   /** Days with at least one solved puzzle. */
   solved: ReadonlySet<number>;
   /** Days off between two cycles. They neither extend nor end a streak. */
@@ -45,7 +45,7 @@ export function countStreak(
   return { current, longest };
 }
 
-export function firstDay(days: ReadonlySet<number>): number | null {
+function firstDay(days: ReadonlySet<number>): number | null {
   let first: number | null = null;
   for (const day of days) if (first === null || day < first) first = day;
   return first;

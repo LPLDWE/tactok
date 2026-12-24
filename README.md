@@ -121,7 +121,7 @@ Tap your rating to swipe through all crowns. The ones you have not earned yet ar
 - On rest days between cycles, up to seven days, your streak is paused.
 - If you miss a training day, it goes back to zero.
 
-Tap the flame to see your streak, your longest one, and a calendar with every day you solved a puzzle.
+Tap the flame to see your streak, your longest one, and on how many days you solved a puzzle.
 
 ### Training Method
 

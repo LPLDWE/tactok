@@ -77,11 +77,6 @@ export const colors = {
     core: '#8b8b8b',
     outline: '#b5b5b5',
   },
-  // The days in the calendar, with the number on top.
-  streakSolved: '#ffb300',
-  onStreakSolved: '#121212',
-  streakRest: '#4d3a14',
-  onStreakRest: '#ffd98a',
 
   squareLight: '#ffffdd',
   squareDark: '#86a666',

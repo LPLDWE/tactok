@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { START_RATING } from '../lib/elo';
-import { countStreak, PlayedCycle, restDays, StreakDays } from '../lib/streak';
+import { countStreak, PlayedCycle, restDays } from '../lib/streak';
 import { dayNumber } from '../lib/woodpecker';
 
 export type Statistics = {
@@ -12,11 +12,11 @@ export type Statistics = {
   cyclesFinished: number;
 };
 
-export type Streak = StreakDays & {
-  /** The day this was calculated for. */
-  today: Date;
+export type Streak = {
   current: number;
   longest: number;
+  /** All days with a solved puzzle, not only those in a row. */
+  daysSolved: number;
 };
 
 export type PlayerProgress = { statistics: Statistics; streak: Streak };
@@ -69,8 +69,11 @@ async function getStreak(db: SQLiteDatabase, now: Date): Promise<Streak> {
   const solved = new Set(
     attempts.map(({ finished_at }) => dayNumber(new Date(finished_at))),
   );
-  const days = { solved, rest: restDays(await getCycles(db)) };
-  return { ...days, today: now, ...countStreak(days, dayNumber(now)) };
+  const rest = restDays(await getCycles(db));
+  return {
+    ...countStreak({ solved, rest }, dayNumber(now)),
+    daysSolved: solved.size,
+  };
 }
 
 async function getCycles(db: SQLiteDatabase): Promise<PlayedCycle[]> {
