@@ -1,11 +1,5 @@
 import { useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   interpolate,
   SharedValue,
@@ -30,7 +24,7 @@ type CrownCarouselProps = {
   highestRating: number;
 };
 
-/** Swipe through all crowns, or tap one in the row below to jump to it. */
+/** Swipe through all crowns, the earned ones and the ones still to come. */
 export function CrownCarousel({ rating, highestRating }: CrownCarouselProps) {
   const width = Math.min(useWindowDimensions().width, SHEET_MAX_WIDTH);
   const current = crownFor(rating);
@@ -80,47 +74,26 @@ export function CrownCarousel({ rating, highestRating }: CrownCarouselProps) {
         contentContainerStyle={{ paddingHorizontal: (width - PAGE_WIDTH) / 2 }}
         scrollEventThrottle={16}
         onScroll={handleScroll}
-        // The row below says the same and is easier to use with a screen reader.
-        aria-hidden
       >
-        {CROWNS.map(({ name, from }, page) => (
+        {CROWNS.map((crown, page) => (
           <CrownPage
-            key={name}
-            crown={name}
+            key={crown.name}
+            crown={crown.name}
+            label={`${crown.name} crown, ${describe(crown)}`}
             page={page}
             position={position}
-            isLocked={highestRating < from}
+            isLocked={highestRating < crown.from}
           />
         ))}
       </Animated.ScrollView>
 
-      <View style={styles.text} accessibilityLiveRegion="polite">
+      {/* Screen readers get the same from the crowns. */}
+      <View style={styles.text} aria-hidden>
         <Text style={styles.name}>{selected.name}</Text>
         <Text style={styles.status}>
           {selected.from > 0 && `From ${selected.from}. `}
           {describe(selected)}
         </Text>
-      </View>
-
-      <View style={styles.row}>
-        {CROWNS.map((crown, page) => (
-          <Pressable
-            key={crown.name}
-            style={[styles.button, page === index && styles.buttonSelected]}
-            accessibilityRole="button"
-            accessibilityLabel={`${crown.name} crown, ${describe(crown)}`}
-            accessibilityState={{ selected: page === index }}
-            onPress={() =>
-              scrollRef.current?.scrollTo({ x: page * PAGE_WIDTH })
-            }
-          >
-            <RatingCrown
-              crown={crown.name}
-              size={28}
-              isLocked={highestRating < crown.from}
-            />
-          </Pressable>
-        ))}
       </View>
     </View>
   );
@@ -128,21 +101,30 @@ export function CrownCarousel({ rating, highestRating }: CrownCarouselProps) {
 
 type CrownPageProps = {
   crown: Crown;
+  /** For screen readers. */
+  label: string;
   page: number;
   position: SharedValue<number>;
   isLocked: boolean;
 };
 
-function CrownPage({ crown, page, position, isLocked }: CrownPageProps) {
+function CrownPage(props: CrownPageProps) {
+  const { crown, label, page, position, isLocked } = props;
   const style = useAnimatedStyle(() => {
     const distance = Math.min(Math.abs(page - position.get()), 1);
     return {
-      opacity: interpolate(distance, [0, 1], [1, 0.45]),
+      // Earned crowns keep their full color next to the one in the center.
+      opacity: isLocked ? interpolate(distance, [0, 1], [1, 0.45]) : 1,
       transform: [{ scale: interpolate(distance, [0, 1], [1, 0.6]) }],
     };
   });
   return (
-    <Animated.View style={[styles.page, style]}>
+    <Animated.View
+      style={[styles.page, style]}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={label}
+    >
       <RatingCrown crown={crown} size={CROWN_SIZE} isLocked={isLocked} />
     </Animated.View>
   );
@@ -150,7 +132,7 @@ function CrownPage({ crown, page, position, isLocked }: CrownPageProps) {
 
 const styles = StyleSheet.create({
   page: { width: PAGE_WIDTH, alignItems: 'center', paddingVertical: 12 },
-  text: { alignItems: 'center', paddingHorizontal: 20 },
+  text: { alignItems: 'center', paddingHorizontal: 20, marginBottom: 16 },
   name: {
     color: colors.text,
     fontFamily: fonts.bold,
@@ -164,18 +146,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 16,
-    marginBottom: 12,
-  },
-  button: {
-    width: 46,
-    height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 23,
-  },
-  buttonSelected: { backgroundColor: colors.border },
 });
