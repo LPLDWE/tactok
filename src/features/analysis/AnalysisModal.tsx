@@ -121,7 +121,6 @@ function Analysis(props: AnalysisProps) {
           orientation={orientation}
           width={boardWidth}
           canMove={!result}
-          wrongMove={null}
           hintSquare={null}
           bestMove={
             bestMove

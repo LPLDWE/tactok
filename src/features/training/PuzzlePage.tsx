@@ -137,7 +137,7 @@ export function PuzzlePage(props: PuzzlePageProps) {
             orientation={game.playerSide}
             width={boardWidth}
             canMove={game.canMove}
-            wrongMove={game.wrongMove}
+            feedback={game.feedback}
             hintSquare={game.tipSquare}
             onMove={game.tryMove}
           />
