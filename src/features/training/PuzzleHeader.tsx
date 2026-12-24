@@ -8,7 +8,8 @@ import { colors, fonts } from '../../theme';
 import { RatingValue } from './RatingValue';
 
 type PuzzleHeaderProps = {
-  puzzleRating: number;
+  /** Null for the player's own puzzles. */
+  puzzleRating: number | null;
   /** The round changes with every new puzzle, so the number can roll again. */
   rating: { round: number; before: number; change: number | null };
   /** Days in a row. The flame is lit once it is above zero. */
@@ -21,7 +22,6 @@ export function PuzzleHeader(props: PuzzleHeaderProps) {
   const days = streak === 1 ? 'day' : 'days';
   const playerRating = rating.before + (rating.change ?? 0);
   const crown = crownFor(playerRating);
-  const difficulty = difficultyOf(puzzleRating);
   return (
     <View style={styles.header}>
       <View style={[styles.side, styles.left]}>
@@ -37,20 +37,7 @@ export function PuzzleHeader(props: PuzzleHeaderProps) {
           label={`Your rating: ${playerRating}, ${crown} crown`}
         />
       </View>
-      <View
-        style={styles.puzzle}
-        accessible
-        accessibilityRole="header"
-        accessibilityLabel={`Puzzle rating: ${puzzleRating}, difficulty ${difficulty} of ${MAX_DIFFICULTY}`}
-      >
-        <View style={styles.puzzleRating}>
-          <Text style={styles.puzzleValue}>{puzzleRating}</Text>
-          <DifficultyBars level={difficulty} />
-        </View>
-        <Text style={styles.puzzleLabel} numberOfLines={1}>
-          Puzzle rating
-        </Text>
-      </View>
+      <PuzzleInfo rating={puzzleRating} />
       <View style={[styles.side, styles.right]}>
         <Stat
           icon={<StreakFlame size={30} isLit={streak > 0} />}
@@ -62,6 +49,34 @@ export function PuzzleHeader(props: PuzzleHeaderProps) {
           label={`Streak: ${streak} ${days}`}
         />
       </View>
+    </View>
+  );
+}
+
+function PuzzleInfo({ rating }: { rating: number | null }) {
+  if (rating === null) {
+    return (
+      <View style={styles.puzzle} accessible accessibilityRole="header">
+        <Text style={styles.puzzleValue}>Your puzzle</Text>
+        <Text style={styles.puzzleLabel}>Not rated</Text>
+      </View>
+    );
+  }
+  const difficulty = difficultyOf(rating);
+  return (
+    <View
+      style={styles.puzzle}
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={`Puzzle rating: ${rating}, difficulty ${difficulty} of ${MAX_DIFFICULTY}`}
+    >
+      <View style={styles.puzzleRating}>
+        <Text style={styles.puzzleValue}>{rating}</Text>
+        <DifficultyBars level={difficulty} />
+      </View>
+      <Text style={styles.puzzleLabel} numberOfLines={1}>
+        Puzzle rating
+      </Text>
     </View>
   );
 }

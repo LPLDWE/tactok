@@ -4,12 +4,22 @@ export type Side = 'white' | 'black';
 
 export type Puzzle = {
   id: string;
-  rating: number;
-  /** Position before the opponent's first move. */
+  /** Null for the player's own puzzles, nobody knows how hard they are. */
+  rating: number | null;
+  /** Position before the first move. */
   fen: string;
-  /** Moves like "d6c5" or "e7e8q". The opponent plays the first one. */
+  /**
+   * Moves like "d6c5" or "e7e8q". The opponent plays the first one, but in the
+   * player's own puzzles the player does, like in a book.
+   */
   moves: string[];
+  isOwn: boolean;
 };
+
+export function playerSide({ fen, isOwn }: Puzzle): Side {
+  const isWhite = (sideToMove(fen) === 'white') === isOwn;
+  return isWhite ? 'white' : 'black';
+}
 
 export type Position = {
   fen: string;

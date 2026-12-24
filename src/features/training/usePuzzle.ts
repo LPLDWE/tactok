@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { PuzzleResult } from '../../lib/elo';
-import { playMove, Position, Puzzle, sideToMove } from '../../lib/puzzle';
+import { playerSide, playMove, Position, Puzzle } from '../../lib/puzzle';
 import { vibrate } from './haptics';
 
 const AUTO_MOVE_DELAY_MS = 700;
@@ -50,8 +50,9 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
   // A wrong move is only on the board while it is marked, then it is undone.
   const wrongPosition =
     feedback && !feedback.isCorrect ? feedback.position : null;
-  // The opponent plays moves 0, 2, 4, ... and the player the ones in between.
-  const isOpponentsTurn = !isFinished && latestIndex % 2 === 0;
+  // The two take turns. Only in the player's own puzzles, the player starts.
+  const isOpponentsTurn =
+    !isFinished && latestIndex % 2 === (puzzle.isOwn ? 1 : 0);
   const isViewingLatest = viewedIndex === latestIndex;
   // The solution plays the player's moves too.
   const isAutoMove =
@@ -148,8 +149,7 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
     position: wrongPosition ?? positions[viewedIndex],
     positions,
     viewedIndex,
-    playerSide: (sideToMove(puzzle.fen) === 'white' ? 'black' : 'white') as
-      'white' | 'black',
+    playerSide: playerSide(puzzle),
     status,
     feedback,
     isStarted,

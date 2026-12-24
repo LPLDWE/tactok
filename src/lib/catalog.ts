@@ -46,6 +46,7 @@ function parsePuzzle(json: unknown): Puzzle {
     rating: asPositiveInteger(puzzle.rating, `rating of ${id}`),
     fen,
     moves,
+    isOwn: false,
   };
 }
 
