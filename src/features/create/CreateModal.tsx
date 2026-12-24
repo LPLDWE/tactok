@@ -17,6 +17,7 @@ import { colors, fonts } from '../../theme';
 import { PictureStep } from './PictureStep';
 import { Picture } from './pickPicture';
 import { Draft, PositionStep } from './PositionStep';
+import { SolutionHelp } from './SolutionHelp';
 import { SolutionStep } from './SolutionStep';
 import { SourceStep } from './SourceStep';
 
@@ -54,6 +55,7 @@ function Create({ onClose, onSaved }: CreateProps) {
   const [step, setStep] = useState<Step>('source');
   const [picture, setPicture] = useState<Picture | null>(null);
   const [draft, setDraft] = useState(emptyDraft);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [error, setError] = useState<{ id: number; message: string } | null>(
     null,
   );
@@ -114,6 +116,14 @@ function Create({ onClose, onSaved }: CreateProps) {
           >
             {titles[step]}
           </Text>
+          {step === 'solution' && (
+            <IconButton
+              icon="info-outline"
+              color={colors.text}
+              label="How to add the solution"
+              onPress={() => setIsHelpOpen(true)}
+            />
+          )}
           <IconButton
             icon="close"
             color={colors.text}
@@ -168,6 +178,10 @@ function Create({ onClose, onSaved }: CreateProps) {
             onError={showError}
           />
         )}
+        <SolutionHelp
+          isOpen={isHelpOpen}
+          onClose={() => setIsHelpOpen(false)}
+        />
         {error && (
           // Above the button of the later steps.
           <Toast

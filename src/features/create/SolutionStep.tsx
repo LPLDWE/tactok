@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -20,8 +19,8 @@ import {
 } from '../../lib/lines';
 import { playMove, positionAfter, Side, sideToMove } from '../../lib/puzzle';
 import { readSolution } from '../../lib/solution';
-import { gameResult, nameMoves } from '../../lib/uci';
-import { colors, fonts } from '../../theme';
+import { gameResult } from '../../lib/uci';
+import { colors } from '../../theme';
 import { LineList } from './LineList';
 import { PictureError, pickPicture, PictureSource } from './pickPicture';
 import { Reader, ReaderHandle } from './Reader';
@@ -36,11 +35,7 @@ type SolutionStepProps = {
   onError: (message: string) => void;
 };
 
-type Status =
-  | { type: 'idle' | 'thinking' | 'reading' | 'saving' }
-  /** With the name of the brilliant move, if there is one. */
-  | { type: 'suggested'; brilliant: string | null }
-  | { type: 'read'; count: number };
+type Status = 'idle' | 'thinking' | 'reading' | 'saving';
 
 type Origin = { lines: Lines; played: string[] };
 
@@ -58,7 +53,7 @@ export function SolutionStep(props: SolutionStepProps) {
   const [line, setLine] = useState<string[]>([]);
   /** How many of its moves are on the board. */
   const [shown, setShown] = useState(0);
-  const [status, setStatus] = useState<Status>({ type: 'idle' });
+  const [status, setStatus] = useState<Status>('idle');
   const [hasNoEngine, setHasNoEngine] = useState(false);
   /** How many moves Stockfish suggests, or null to let it decide. */
   const [length, setLength] = useState<number | null>(null);
@@ -68,26 +63,22 @@ export function SolutionStep(props: SolutionStepProps) {
   const played = line.slice(0, shown);
   const position = positionAfter(fen, played);
   const boardWidth = Math.floor(Math.min(width, height * 0.42) / 8) * 8;
-  const isThinking = status.type === 'thinking';
-  const isBusy = status.type === 'reading' || status.type === 'saving';
+  const isThinking = status === 'thinking';
+  const isBusy = status === 'reading' || status === 'saving';
   const solution = finishLines(lines);
-  const isPlayersMove = shown % 2 === 1;
-  const choices = shown > 0 ? movesAfter(lines, played.slice(0, -1)).length : 0;
 
   /** Lets Stockfish go on from a position in the solution. */
   async function suggest(from: Origin, moveCount: number | null) {
     const start = positionAfter(fen, from.played).fen;
-    let brilliant: string | null = null;
     setOrigin(from);
     setLines(from.lines);
     setLine(from.played);
     setShown(from.played.length);
-    setStatus({ type: 'thinking' });
+    setStatus('thinking');
     const isDone = await solver.current?.suggest(
       start,
       { player: sideToMove(fen), length: moveCount },
-      (suggestion) => {
-        const { moves } = suggestion;
+      (moves) => {
         let next = from.lines;
         moves.forEach((move, index) => {
           const before = [...from.played, ...moves.slice(0, index)];
@@ -95,19 +86,16 @@ export function SolutionStep(props: SolutionStepProps) {
         });
         setLines(next);
         setLine([...from.played, ...moves]);
-        if (suggestion.brilliant !== null) {
-          brilliant = nameMoves(start, moves)[suggestion.brilliant];
-        }
       },
     );
-    // Whatever stopped it has set another status.
-    if (isDone) setStatus({ type: 'suggested', brilliant });
+    // Whatever stopped it has set the status itself.
+    if (isDone) setStatus('idle');
   }
 
   function stop() {
     solver.current?.stop();
     setOrigin(null);
-    setStatus({ type: 'idle' });
+    setStatus('idle');
   }
 
   function tryMove(from: string, to: string): boolean {
@@ -149,7 +137,7 @@ export function SolutionStep(props: SolutionStepProps) {
       // Cropping helps, because a page is full of other solutions.
       const picture = await pickPicture(source, { canCrop: true });
       if (!picture) return;
-      setStatus({ type: 'reading' });
+      setStatus('reading');
       const text = await reader.current!.run('readText', picture);
       const found = readSolution(fen, text as string);
       if (found.length === 0) {
@@ -160,10 +148,10 @@ export function SolutionStep(props: SolutionStepProps) {
       setLines([found]);
       setLine(found);
       setShown(0);
-      setStatus({ type: 'read', count: found.length });
+      setStatus('idle');
     } catch (error) {
       console.warn('Could not read the solution', error);
-      setStatus({ type: 'idle' });
+      setStatus('idle');
       onError(
         error instanceof PictureError
           ? error.message
@@ -173,34 +161,14 @@ export function SolutionStep(props: SolutionStepProps) {
   }
 
   async function save() {
-    setStatus({ type: 'saving' });
+    setStatus('saving');
     try {
       await onSave(solution);
     } catch (error) {
       console.error('Could not save the puzzle', error);
-      setStatus({ type: 'idle' });
+      setStatus('idle');
       onError('The puzzle could not be saved.');
     }
-  }
-
-  let text =
-    'Take a photo of the solution, ask Stockfish, or play the moves yourself.';
-  if (isThinking) text = 'Stockfish is looking for the solution.';
-  else if (status.type === 'reading') text = 'Reading the solution.';
-  else if (choices > 1) {
-    text = isPlayersMove
-      ? `${choices} moves count as right here. Delete the wrong ones.`
-      : `The opponent has ${choices} answers here and plays one of them.`;
-  } else if (status.type === 'suggested') {
-    text = status.brilliant
-      ? `The brilliant move is ${status.brilliant}. Play other moves to change the solution.`
-      : 'Suggested by Stockfish. Play other moves to change it.';
-  } else if (status.type === 'read') {
-    text = `${status.count} ${status.count === 1 ? 'move' : 'moves'} read. Go through them before you save.`;
-  } else if (line.length > 0 && line.length % 2 === 0) {
-    text = 'The solution ends with your move, so the last one is left out.';
-  } else if (lines.length > 0) {
-    text = 'Play another move to add a variation.';
   }
 
   return (
@@ -249,23 +217,22 @@ export function SolutionStep(props: SolutionStepProps) {
           />
         </ControlBar>
         <View style={styles.words}>
-          <View style={styles.status}>
-            {(isThinking || status.type === 'reading') && (
-              <ActivityIndicator color={colors.accent} />
-            )}
-            <Text style={styles.text} accessibilityLiveRegion="polite">
-              {text}
-            </Text>
-          </View>
-          <LineList
-            fen={fen}
-            lines={lines}
-            played={played}
-            onSelect={(selected, moveCount) => {
-              setLine(selected);
-              setShown(moveCount);
-            }}
-          />
+          {status === 'reading' ? (
+            <ActivityIndicator
+              color={colors.accent}
+              accessibilityLabel="Reading the solution"
+            />
+          ) : (
+            <LineList
+              fen={fen}
+              lines={lines}
+              played={played}
+              onSelect={(selected, moveCount) => {
+                setLine(selected);
+                setShown(moveCount);
+              }}
+            />
+          )}
           {!hasNoEngine && (
             <SolverPanel
               length={length}
@@ -300,7 +267,7 @@ export function SolutionStep(props: SolutionStepProps) {
           ref={solver}
           onError={() => {
             setHasNoEngine(true);
-            setStatus({ type: 'idle' });
+            setStatus('idle');
             onError('Stockfish could not start. Play the moves yourself.');
           }}
         />
@@ -312,13 +279,5 @@ export function SolutionStep(props: SolutionStepProps) {
 const styles = StyleSheet.create({
   content: { alignItems: 'center', gap: 16, paddingBottom: 12 },
   words: { alignSelf: 'stretch', gap: 10, paddingHorizontal: 20 },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  text: {
-    flex: 1,
-    color: colors.textMuted,
-    fontFamily: fonts.medium,
-    fontSize: 16,
-    lineHeight: 22,
-  },
   action: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
 });

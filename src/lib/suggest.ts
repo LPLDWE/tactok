@@ -29,19 +29,13 @@ const SACRIFICE = 2;
 
 const VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
-export type Suggestion = {
-  moves: string[];
-  /** The place of the brilliant move: a sacrifice, and the only good move. */
-  brilliant: number | null;
-};
-
 type SuggestOptions = {
   player: Side;
   /** How many moves the player has to find, or null to let it find the end. */
   length: number | null;
   think: Think;
   /** Called with everything so far, again and again. */
-  onSuggestion: (suggestion: Suggestion) => void;
+  onMoves: (moves: string[]) => void;
 };
 
 /**
@@ -51,11 +45,10 @@ type SuggestOptions = {
  */
 export async function suggestMoves(
   fen: string,
-  { player, length, think, onSuggestion }: SuggestOptions,
+  { player, length, think, onMoves }: SuggestOptions,
 ): Promise<void> {
   let position = fen;
   const moves: string[] = [];
-  let brilliant: number | null = null;
   let playerMoves = 0;
   let ordinary = 0;
 
@@ -73,14 +66,13 @@ export async function suggestMoves(
       playerMoves++;
       const isOnly = await isOnlyMove(position, best, player, think);
       if (isOnly === null) return;
-      const isSacrificed = isOnly && isSacrifice(position, move);
-      const isWorthIt = isSacrificed || (isOnly && isShortMate(best, player));
-      if (isSacrificed) brilliant ??= moves.length - 1;
+      const isWorthIt =
+        isOnly && (isSacrifice(position, move) || isShortMate(best, player));
 
       const isInRow = ordinary === 0 && (isOnly || playerMoves === 1);
       if (length !== null || isInRow || isWorthIt) {
         ordinary = 0;
-        onSuggestion({ moves: [...moves], brilliant });
+        onMoves([...moves]);
       } else if (++ordinary > MAX_ORDINARY) {
         return;
       }

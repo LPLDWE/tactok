@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  isSacrifice,
-  Suggestion,
-  suggestMoves,
-  Think,
-} from '../src/lib/suggest';
+import { isSacrifice, suggestMoves, Think } from '../src/lib/suggest';
 import type { Score } from '../src/lib/uci';
 
 const FEN = '3r2k1/5ppp/8/8/8/8/4Q3/4R1K1 w - - 0 1';
@@ -23,13 +18,13 @@ async function suggest(
   answers: [string, Score][],
   length: number | null = null,
 ) {
-  let result: Suggestion = { moves: [], brilliant: null };
+  let result: string[] = [];
   await suggestMoves(FEN, {
     player: 'white',
     length,
     think: answer(answers),
-    onSuggestion: (suggestion) => {
-      result = suggestion;
+    onMoves: (moves) => {
+      result = moves;
     },
   });
   return result;
@@ -38,18 +33,17 @@ async function suggest(
 const pawns = (value: number): Score => ({ type: 'pawns', value });
 const mate = (value: number): Score => ({ type: 'mate', value });
 
-test('goes on until mate and finds the brilliant move', async () => {
-  const { moves, brilliant } = await suggest([
+test('goes on until mate', async () => {
+  const moves = await suggest([
     ['e2e8', mate(2)],
     ['d8e8', mate(1)],
     ['e1e8', mate(1)],
   ]);
   assert.deepEqual(moves, ['e2e8', 'd8e8', 'e1e8']);
-  assert.equal(brilliant, 0);
 });
 
 test('stops when there is more than one good move', async () => {
-  const { moves } = await suggest([
+  const moves = await suggest([
     ['e2e7', pawns(5)],
     ['e2f3', pawns(0)],
     ['d8c8', pawns(5)],
@@ -60,7 +54,7 @@ test('stops when there is more than one good move', async () => {
 });
 
 test('looks behind an ordinary move for a mate', async () => {
-  const { moves } = await suggest([
+  const moves = await suggest([
     ['g1f1', pawns(5)],
     ['g1h1', pawns(5)],
     ['d8c8', pawns(5)],
@@ -83,7 +77,7 @@ test('finds as many moves as asked for', async () => {
     ['e7d7', pawns(5)],
     ['c8d8', pawns(5)],
   ];
-  const { moves } = await suggest(answers, 2);
+  const moves = await suggest(answers, 2);
   assert.deepEqual(moves, ['e2e7', 'd8c8', 'e7b7']);
 });
 

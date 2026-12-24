@@ -1,4 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { TextButton } from '../../components/TextButton';
 import { MAX_LENGTH } from '../../lib/suggest';
 import { colors, fonts } from '../../theme';
@@ -26,7 +32,15 @@ export function SolverPanel(props: SolverPanelProps) {
   const { onLengthChange, onStart, onStop } = props;
   return (
     <View style={styles.panel}>
-      <Text style={styles.title}>Your moves in the solution</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>Your moves in the solution</Text>
+        {isThinking && (
+          <ActivityIndicator
+            color={colors.accent}
+            accessibilityLabel="Stockfish is looking for the solution"
+          />
+        )}
+      </View>
       <View style={styles.lengths} accessibilityRole="radiogroup">
         {LENGTHS.map((option) => {
           const isChosen = option === length;
@@ -71,8 +85,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: colors.surface,
   },
+  header: { flexDirection: 'row', gap: 10, paddingHorizontal: 6 },
   title: {
-    paddingHorizontal: 6,
+    flex: 1,
     color: colors.text,
     fontFamily: fonts.medium,
     fontSize: 16,

@@ -1,6 +1,6 @@
 import { Ref, useImperativeHandle, useRef } from 'react';
 import type { Side } from '../../lib/puzzle';
-import { Suggestion, suggestMoves, Think } from '../../lib/suggest';
+import { suggestMoves, Think } from '../../lib/suggest';
 import { Evaluation, parseInfo } from '../../lib/uci';
 import { EngineHandle, EngineView } from '../analysis/EngineView';
 
@@ -15,7 +15,7 @@ export type SolverHandle = {
   suggest: (
     fen: string,
     options: { player: Side; length: number | null },
-    onSuggestion: (suggestion: Suggestion) => void,
+    onMoves: (moves: string[]) => void,
   ) => Promise<boolean>;
   stop: () => void;
 };
@@ -70,14 +70,14 @@ export function Solver({ ref, onError }: SolverProps) {
   }
 
   useImperativeHandle(ref, () => ({
-    async suggest(fen, options, onSuggestion) {
+    async suggest(fen, options, onMoves) {
       stop();
       const id = run.current;
       await suggestMoves(fen, {
         ...options,
         think: thinkFor(id),
-        onSuggestion: (suggestion) => {
-          if (id === run.current) onSuggestion(suggestion);
+        onMoves: (moves) => {
+          if (id === run.current) onMoves(moves);
         },
       });
       return id === run.current;
