@@ -4,6 +4,7 @@ import { Modal, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from '../../components/IconButton';
+import { Toast } from '../../components/Toast';
 import { saveOwnPuzzle } from '../../db/ownPuzzles';
 import {
   EMPTY_BOARD,
@@ -52,16 +53,21 @@ function Create({ onClose, onSaved }: CreateProps) {
   const [step, setStep] = useState<Step>('source');
   const [picture, setPicture] = useState<Picture | null>(null);
   const [draft, setDraft] = useState(emptyDraft);
-  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<{ id: number; message: string } | null>(
+    null,
+  );
+
+  function showError(message: string) {
+    setError((last) => ({ id: (last?.id ?? 0) + 1, message }));
+  }
 
   function openPicture(next: Picture) {
-    setMessage(null);
+    setError(null);
     setPicture(next);
     setStep('picture');
   }
 
-  function backToSource(reason: string | null) {
-    setMessage(reason);
+  function backToSource() {
     setPicture(null);
     setStep('source');
   }
@@ -69,7 +75,7 @@ function Create({ onClose, onSaved }: CreateProps) {
   function goBack() {
     if (step === 'source') onClose();
     else if (step === 'solution') setStep('position');
-    else backToSource(null);
+    else backToSource();
   }
 
   async function save(moves: string[]) {
@@ -116,8 +122,8 @@ function Create({ onClose, onSaved }: CreateProps) {
         </View>
         {step === 'source' && (
           <SourceStep
-            message={message}
             onPicture={openPicture}
+            onError={showError}
             onByHand={() => {
               setDraft(emptyDraft);
               setStep('position');
@@ -140,7 +146,10 @@ function Create({ onClose, onSaved }: CreateProps) {
               });
               setStep('position');
             }}
-            onFail={backToSource}
+            onFail={(message) => {
+              backToSource();
+              showError(message);
+            }}
           />
         )}
         {step === 'position' && (
@@ -155,6 +164,16 @@ function Create({ onClose, onSaved }: CreateProps) {
             fen={toFen(draft.pieces, draft.sideToMove)}
             orientation={draft.sideToMove}
             onSave={save}
+            onError={showError}
+          />
+        )}
+        {error && (
+          // Above the button of the later steps.
+          <Toast
+            key={error.id}
+            message={error.message}
+            bottom={bottom + 84}
+            onHide={() => setError(null)}
           />
         )}
       </GestureHandlerRootView>

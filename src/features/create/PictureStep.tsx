@@ -17,7 +17,7 @@ import { Reader, ReaderHandle } from './Reader';
 const SURE = 0.8;
 
 const NO_BOARD =
-  'No board found. The whole board has to be in the picture, sharp and seen from above.';
+  'No board found. Try a sharp photo with the whole board in it.';
 
 /** The four corners of a board, as a share of the picture. */
 type Corners = { x: number; y: number }[];

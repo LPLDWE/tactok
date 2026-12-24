@@ -22,16 +22,15 @@ type SolutionStepProps = {
   fen: string;
   orientation: Side;
   onSave: (moves: string[]) => Promise<void>;
+  onError: (message: string) => void;
 };
 
 type Status =
-  | { type: 'idle' | 'reading' | 'saving' }
-  | { type: 'read'; count: number }
-  | { type: 'failed'; message: string };
+  { type: 'idle' | 'reading' | 'saving' } | { type: 'read'; count: number };
 
 /** The solution: played on the board for both sides, or read from a picture. */
 export function SolutionStep(props: SolutionStepProps) {
-  const { fen, orientation, onSave } = props;
+  const { fen, orientation, onSave, onError } = props;
   const { width, height } = useWindowDimensions();
   const reader = useRef<ReaderHandle>(null);
   const [moves, setMoves] = useState<string[]>([]);
@@ -75,11 +74,12 @@ export function SolutionStep(props: SolutionStepProps) {
       setStatus({ type: 'read', count: found.length });
     } catch (error) {
       console.warn('Could not read the solution', error);
-      const message =
+      setStatus({ type: 'idle' });
+      onError(
         error instanceof PictureError
           ? error.message
-          : 'This picture could not be read. Try another one.';
-      setStatus({ type: 'failed', message });
+          : 'This picture could not be read. Try another one.',
+      );
     }
   }
 
@@ -89,14 +89,14 @@ export function SolutionStep(props: SolutionStepProps) {
       await onSave(solution);
     } catch (error) {
       console.error('Could not save the puzzle', error);
-      setStatus({ type: 'failed', message: 'The puzzle could not be saved.' });
+      setStatus({ type: 'idle' });
+      onError('The puzzle could not be saved.');
     }
   }
 
   let text =
     'Play the best moves for both sides, or take a photo of the solution.';
   if (status.type === 'reading') text = 'Reading the solution';
-  else if (status.type === 'failed') text = status.message;
   else if (status.type === 'read') {
     text = `${status.count} ${status.count === 1 ? 'move' : 'moves'} read. Go through them before you save.`;
   } else if (moves.length > 0 && moves.length % 2 === 0) {
@@ -165,10 +165,7 @@ export function SolutionStep(props: SolutionStepProps) {
           {moves.length > 0 && (
             <Text style={styles.line}>{formatLine(fen, moves)}</Text>
           )}
-          <Text
-            style={[styles.text, status.type === 'failed' && styles.error]}
-            accessibilityLiveRegion="polite"
-          >
+          <Text style={styles.text} accessibilityLiveRegion="polite">
             {text}
           </Text>
         </View>
@@ -208,6 +205,5 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     textAlign: 'center',
   },
-  error: { color: colors.error },
   action: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
 });

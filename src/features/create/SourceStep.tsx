@@ -10,27 +10,24 @@ import {
 } from './pickPicture';
 
 type SourceStepProps = {
-  /** Why the last try did not work. */
-  message: string | null;
   onPicture: (picture: Picture) => void;
   onByHand: () => void;
+  onError: (message: string) => void;
 };
 
 /** Where the position comes from. */
 export function SourceStep(props: SourceStepProps) {
-  const { message, onPicture, onByHand } = props;
-  const [error, setError] = useState<string | null>(null);
+  const { onPicture, onByHand, onError } = props;
   const [isPicking, setIsPicking] = useState(false);
 
   async function pick(source: PictureSource) {
     setIsPicking(true);
-    setError(null);
     try {
       const picture = await pickPicture(source, { canCrop: false });
       if (picture) onPicture(picture);
     } catch (reason) {
       console.warn('Could not get a picture', reason);
-      setError(
+      onError(
         reason instanceof PictureError
           ? reason.message
           : 'This picture could not be opened.',
@@ -39,14 +36,8 @@ export function SourceStep(props: SourceStepProps) {
     setIsPicking(false);
   }
 
-  const problem = error ?? message;
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      {problem && (
-        <Text style={styles.problem} accessibilityLiveRegion="polite">
-          {problem}
-        </Text>
-      )}
       <View style={styles.list}>
         <Choice
           icon="photo-camera"
@@ -69,9 +60,6 @@ export function SourceStep(props: SourceStepProps) {
           onPress={onByHand}
         />
       </View>
-      <Text style={styles.note}>
-        Pictures are read on this device and never leave it.
-      </Text>
     </ScrollView>
   );
 }
@@ -111,7 +99,6 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingHorizontal: 20,
     paddingBottom: 24,
-    gap: 16,
   },
   list: {
     borderRadius: 20,
@@ -140,17 +127,5 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: 16,
     lineHeight: 22,
-  },
-  problem: {
-    color: colors.error,
-    fontFamily: fonts.medium,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  note: {
-    color: colors.textMuted,
-    fontFamily: fonts.medium,
-    fontSize: 15,
-    lineHeight: 20,
   },
 });
