@@ -25,7 +25,15 @@
     "plugins": [
       "expo-font",
       "expo-sqlite",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Tactok uses the camera to read chess diagrams and solutions.",
+          "photosPermission": "Tactok reads chess diagrams and solutions from your pictures.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

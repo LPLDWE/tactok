@@ -4,6 +4,8 @@ import { AppState } from 'react-native';
 import { TextButton } from '../../components/TextButton';
 import { getRating } from '../../db/rating';
 import { getTraining, saveAttempt, Training } from '../../db/training';
+import { AddButton } from '../create/AddButton';
+import { CreateModal } from '../create/CreateModal';
 import { fillStock } from '../offline/stock';
 import { SettingsModal } from '../settings/SettingsModal';
 import { OutOfStock } from './OutOfStock';
@@ -21,6 +23,7 @@ export function TrainingScreen() {
   } | null>(null);
   const [wantsMore, setWantsMore] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const lastSave = useRef<Promise<void>>(Promise.resolve());
 
   /** Runs in the background, so a missing connection is not a problem here. */
@@ -30,19 +33,22 @@ export function TrainingScreen() {
     );
   }, [db]);
 
-  const load = useCallback(() => {
-    async function read() {
-      await lastSave.current;
-      const training = await getTraining(db, new Date());
-      return { training, rating: await getRating(db) };
-    }
-    read()
-      .then((result) => {
-        setWantsMore(false);
-        setLoaded((last) => ({ round: (last?.round ?? 0) + 1, ...result }));
-      })
-      .catch((error) => console.error('Could not load the training', error));
-  }, [db]);
+  const load = useCallback(
+    ({ showsMore = false } = {}) => {
+      async function read() {
+        await lastSave.current;
+        const training = await getTraining(db, new Date());
+        return { training, rating: await getRating(db) };
+      }
+      read()
+        .then((result) => {
+          setWantsMore(showsMore);
+          setLoaded((last) => ({ round: (last?.round ?? 0) + 1, ...result }));
+        })
+        .catch((error) => console.error('Could not load the training', error));
+    },
+    [db],
+  );
 
   useEffect(() => {
     load();
@@ -70,8 +76,15 @@ export function TrainingScreen() {
     if (!isPuzzleShown) load();
   }
 
+  function showNewPuzzle() {
+    setIsCreateOpen(false);
+    // It is the first one now, even if today's portion is already done.
+    load({ showsMore: true });
+  }
+
   if (!loaded || !training) return null;
   const openSettings = () => setIsSettingsOpen(true);
+  const openCreate = () => setIsCreateOpen(true);
 
   return (
     <>
@@ -86,8 +99,9 @@ export function TrainingScreen() {
             );
             lastSave.current.then(refill);
           }}
-          onContinue={load}
+          onContinue={() => load()}
           onSettings={openSettings}
+          onAdd={openCreate}
         />
       ) : training.status === 'noStock' ? (
         <OutOfStock key={loaded.round} onFilled={load} />
@@ -98,6 +112,12 @@ export function TrainingScreen() {
           onSettings={openSettings}
         />
       )}
+      {!isPuzzleShown && <AddButton onPress={openCreate} />}
+      <CreateModal
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        onSaved={showNewPuzzle}
+      />
       <SettingsModal isOpen={isSettingsOpen} onClose={closeSettings} />
     </>
   );

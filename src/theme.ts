@@ -2,6 +2,8 @@ export const colors = {
   background: '#121212',
   surface: '#1e1e1e',
   surfacePressed: '#2b2b2b',
+  // The active one of several choices on a surface.
+  selectedTool: '#3f4a42',
   border: '#343434',
   // Behind a message that covers the screen.
   scrim: 'rgba(0, 0, 0, 0.88)',
@@ -9,6 +11,9 @@ export const colors = {
   text: '#ffffff',
   textMuted: '#a9b0ad',
   accent: '#4caf50',
+  accentPressed: '#3f9143',
+  // Icons and text on top of the accent.
+  onAccent: '#0b1f0d',
   error: '#ff8a80',
 
   // The core is the band, or the velvet of the closed crowns.
