@@ -80,7 +80,7 @@ export const colors = {
   bestMove: '#1565c0',
   legalTarget: 'rgba(20, 60, 20, 0.35)',
   dropTarget: '#ffffff',
-  // The badges for a right and a wrong move, with the icon and ring on top.
+  // The marks for a right and a wrong move, with the icon and ring on top.
   moveCorrect: '#2e7d32',
   moveWrong: '#d32f2f',
   onMoveBadge: '#ffffff',

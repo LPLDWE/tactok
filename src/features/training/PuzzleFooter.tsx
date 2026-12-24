@@ -5,10 +5,14 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Piece } from '../../components/Piece';
+import { ResultIcon } from '../../components/ResultIcon';
 import { Side } from '../../lib/puzzle';
 import { colors, fonts } from '../../theme';
 import { PuzzleStatus } from './usePuzzle';
+
+const ICON_SIZE = 76;
 
 type PuzzleFooterProps = {
   playerSide: Side;
@@ -49,11 +53,23 @@ export function PuzzleFooter(props: PuzzleFooterProps) {
     solved: colors.accent,
   };
   const { title, text } = messages[status];
+  const hasResult = status === 'wrong' || status === 'solved';
 
   return (
     <View style={styles.footer} accessibilityLiveRegion="polite">
       {isTall && (
-        <Piece type={playerSide === 'white' ? 'wK' : 'bK'} size={76} />
+        <View style={styles.icon}>
+          {hasResult ? (
+            <Animated.View key={status} entering={ZoomIn.duration(200)}>
+              <ResultIcon isCorrect={status === 'solved'} size={60} />
+            </Animated.View>
+          ) : (
+            <Piece
+              type={playerSide === 'white' ? 'wK' : 'bK'}
+              size={ICON_SIZE}
+            />
+          )}
+        </View>
       )}
       <Text style={[styles.title, { color: titleColors[status] }]}>
         {title}
@@ -79,6 +95,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
+  },
+  // The same size for every icon, so the text below never moves.
+  icon: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     fontFamily: fonts.bold,

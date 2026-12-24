@@ -1,8 +1,10 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { StyleSheet } from 'react-native';
 import Animated, { FadeOut, ZoomIn } from 'react-native-reanimated';
 import { Side } from '../lib/puzzle';
 import { colors } from '../theme';
+import { ResultIcon } from './ResultIcon';
+
+const RING_WIDTH = 2;
 
 type MoveBadgeProps = {
   square: string;
@@ -33,22 +35,9 @@ export function MoveBadge(props: MoveBadgeProps) {
       entering={ZoomIn.duration(200)}
       exiting={FadeOut.duration(150)}
       pointerEvents="none"
-      style={[
-        styles.badge,
-        {
-          left,
-          top,
-          width: size,
-          height: size,
-          backgroundColor: isCorrect ? colors.moveCorrect : colors.moveWrong,
-        },
-      ]}
+      style={[styles.badge, { left, top }]}
     >
-      <MaterialIcons
-        name={isCorrect ? 'check' : 'close'}
-        size={size * 0.7}
-        color={colors.onMoveBadge}
-      />
+      <ResultIcon isCorrect={isCorrect} size={size - 2 * RING_WIDTH} />
     </Animated.View>
   );
 }
@@ -56,10 +45,8 @@ export function MoveBadge(props: MoveBadgeProps) {
 const styles = StyleSheet.create({
   badge: {
     position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
     borderRadius: 999,
-    borderWidth: 2,
+    borderWidth: RING_WIDTH,
     borderColor: colors.onMoveBadge,
   },
 });
