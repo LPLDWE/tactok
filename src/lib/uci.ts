@@ -52,21 +52,26 @@ export function winningChance({ type, value }: Score): number {
   return 1 / (1 + Math.exp(-0.368208 * value));
 }
 
-/** Turns engine moves into a readable line, like "24. Qh7+ Kf8 25. Qh8#". */
-export function formatLine(fen: string, moves: string[]): string {
+/** Names the moves, like "24. Qh7+", "Kf8" and "25. Qh8#". */
+export function nameMoves(fen: string, moves: string[]): string[] {
   const chess = new Chess(fen);
-  const words: string[] = [];
+  const names: string[] = [];
   for (const move of moves) {
-    const isWhite = chess.turn() === 'w';
-    if (isWhite) words.push(`${chess.moveNumber()}.`);
-    else if (words.length === 0) words.push(`${chess.moveNumber()}...`);
+    let number = '';
+    if (chess.turn() === 'w') number = `${chess.moveNumber()}. `;
+    else if (names.length === 0) number = `${chess.moveNumber()}... `;
     try {
-      words.push(chess.move(move).san);
+      names.push(number + chess.move(move).san);
     } catch {
       break;
     }
   }
-  return words.join(' ');
+  return names;
+}
+
+/** Turns engine moves into a readable line, like "24. Qh7+ Kf8 25. Qh8#". */
+export function formatLine(fen: string, moves: string[]): string {
+  return nameMoves(fen, moves).join(' ');
 }
 
 /** Why the game is over in this position, or null if it goes on. */

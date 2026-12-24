@@ -1,4 +1,5 @@
 import { Chess, Square } from 'chess.js';
+import type { Lines } from './lines';
 
 export type Side = 'white' | 'black';
 
@@ -9,10 +10,10 @@ export type Puzzle = {
   /** Position before the first move. */
   fen: string;
   /**
-   * Moves like "d6c5" or "e7e8q". The opponent plays the first one, but in the
+   * With moves like "d6c5" or "e7e8q". The opponent plays the first one, but in the
    * player's own puzzles the player does, like in a book.
    */
-  moves: string[];
+  lines: Lines;
   isOwn: boolean;
 };
 
@@ -55,4 +56,12 @@ export function playMove(fen: string, move: string): Position | null {
     lastMove: { from, to },
     isCheckmate: chess.isCheckmate(),
   };
+}
+
+/** The position after some moves that are known to be legal. */
+export function positionAfter(fen: string, moves: string[]): Position {
+  return moves.reduce<Position>(
+    (position, move) => playMove(position.fen, move) ?? position,
+    { fen, lastMove: null, isCheckmate: false },
+  );
 }

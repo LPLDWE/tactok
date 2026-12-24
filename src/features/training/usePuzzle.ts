@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { PuzzleResult } from '../../lib/elo';
+import { movesAfter } from '../../lib/lines';
 import { playerSide, playMove, Position, Puzzle } from '../../lib/puzzle';
 import { vibrate } from './haptics';
 
@@ -30,6 +31,8 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
   const [positions, setPositions] = useState<Position[]>([
     { fen: puzzle.fen, lastMove: null, isCheckmate: false },
   ]);
+  /** The moves between the positions. */
+  const [moves, setMoves] = useState<string[]>([]);
   const [viewedIndex, setViewedIndex] = useState(0);
   // The last try, for as long as it is marked on the board.
   const [feedback, setFeedback] = useState<{
@@ -46,7 +49,9 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
 
   const latestIndex = positions.length - 1;
   const latest = positions[latestIndex];
-  const isFinished = latest.isCheckmate || latestIndex === puzzle.moves.length;
+  // With variations, there can be more than one right move.
+  const nextMoves = movesAfter(puzzle.lines, moves);
+  const isFinished = latest.isCheckmate || nextMoves.length === 0;
   // A wrong move is only on the board while it is marked, then it is undone.
   const wrongPosition =
     feedback && !feedback.isCorrect ? feedback.position : null;
@@ -65,12 +70,18 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
     !wrongPosition;
   const isSolved = isFinished && !isSolutionShown;
 
-  function addPosition(position: Position) {
+  /** Returns true if the puzzle is over now. */
+  function play(move: string, position: Position): boolean {
+    const played = [...moves, move];
+    setMoves(played);
     setPositions([...positions, position]);
     setViewedIndex(positions.length);
     setFeedback(null);
     setIsLastTryWrong(false);
     setIsTipShown(false);
+    return (
+      position.isCheckmate || movesAfter(puzzle.lines, played).length === 0
+    );
   }
 
   // Only the first result counts for the rating.
@@ -80,10 +91,14 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
   }
 
   const playAutoMove = useEffectEvent(() => {
-    const next = playMove(latest.fen, puzzle.moves[latestIndex]);
+    // The opponent does not always choose the same variation. The solution is
+    // the main line.
+    const choice = isSolutionShown
+      ? 0
+      : Math.floor(Math.random() * nextMoves.length);
+    const next = playMove(latest.fen, nextMoves[choice]);
     if (!next) return;
-    addPosition(next);
-    if (positions.length === puzzle.moves.length) onFinish(false);
+    if (play(nextMoves[choice], next)) onFinish(false);
   });
 
   useEffect(() => {
@@ -101,16 +116,16 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
   /** Returns true if the move is now on the board, even if only for a moment. */
   function tryMove(from: string, to: string): boolean {
     if (!canMove) return false;
-    const expected = puzzle.moves[latestIndex];
-    const next = playMove(latest.fen, from + to);
+    const expected = nextMoves.find((move) => move.slice(0, 4) === from + to);
+    const next = playMove(latest.fen, expected ?? from + to);
     if (!next) return false; // Illegal, this does not count as an attempt.
 
     setHasAttempted(true);
     // Any checkmate solves the puzzle, even if it is not the listed one.
-    if (from + to === expected.slice(0, 4) || next.isCheckmate) {
-      addPosition(next);
+    if (expected || next.isCheckmate) {
+      const isOver = play(expected ?? from + to, next);
       setFeedback({ square: to, isCorrect: true, position: next });
-      if (next.isCheckmate || positions.length === puzzle.moves.length) {
+      if (isOver) {
         // Solving with a tip does not change the rating.
         if (!hasFailed && !hasUsedTip) onRated('solved');
         onFinish(true);
@@ -156,8 +171,7 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
     isFinished,
     isGameOver: isFinished || isSolutionShown,
     isPlaying: isStarted && !isFinished,
-    tipSquare:
-      isTipShown && canMove ? puzzle.moves[latestIndex].slice(0, 2) : null,
+    tipSquare: isTipShown && canMove ? nextMoves[0].slice(0, 2) : null,
     canMove,
     canShowSolution: canMove && hasAttempted,
     canStepBack: viewedIndex > 0,

@@ -62,13 +62,13 @@ export async function saveBatch(
     );
     try {
       const start = (batch - 1) * BATCH_SIZE + 1;
-      for (const [index, { id, rating, fen, moves }] of puzzles.entries()) {
+      for (const [index, { id, rating, fen, lines }] of puzzles.entries()) {
         await statement.executeAsync([
           id,
           start + index,
           rating,
           fen,
-          moves.join(' '),
+          lines[0].join(' '),
         ]);
       }
     } finally {

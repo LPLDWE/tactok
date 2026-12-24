@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { inTransaction } from './transaction';
 
-const DATABASE_VERSION = 5;
+const DATABASE_VERSION = 6;
 
 /**
  * Brings the database on this device up to date. Never change a released
@@ -24,6 +24,7 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
     if (version < 3) await db.execAsync(VERSION_3);
     if (version < 4) await db.execAsync(VERSION_4);
     if (version < 5) await db.execAsync(VERSION_5);
+    if (version < 6) await db.execAsync(VERSION_6);
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
   });
 }
@@ -106,4 +107,10 @@ const VERSION_4 = `
 const VERSION_5 = `
   ALTER TABLE puzzles ADD COLUMN
     is_own INTEGER NOT NULL DEFAULT 0 CHECK (is_own IN (0, 1));
+`;
+
+// variations: other solutions next to moves, separated by commas. Each one is
+// complete, from the first move on.
+const VERSION_6 = `
+  ALTER TABLE puzzles ADD COLUMN variations TEXT NOT NULL DEFAULT '';
 `;
