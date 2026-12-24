@@ -25,7 +25,8 @@ import { LineList } from './LineList';
 import { PictureError, pickPicture, PictureSource } from './pickPicture';
 import { Reader, ReaderHandle } from './Reader';
 import { Solver, SolverHandle } from './Solver';
-import { SolverPanel } from './SolverPanel';
+import { SolverBar } from './SolverBar';
+import { SolverQuestion } from './SolverQuestion';
 
 type SolutionStepProps = {
   /** The position with the player to move. */
@@ -54,6 +55,8 @@ export function SolutionStep(props: SolutionStepProps) {
   /** How many of its moves are on the board. */
   const [shown, setShown] = useState(0);
   const [status, setStatus] = useState<Status>('idle');
+  /** Until the player has decided for or against Stockfish. */
+  const [isUndecided, setIsUndecided] = useState(true);
   const [hasNoEngine, setHasNoEngine] = useState(false);
   /** How many moves Stockfish suggests, or null to let it decide. */
   const [length, setLength] = useState<number | null>(null);
@@ -62,9 +65,10 @@ export function SolutionStep(props: SolutionStepProps) {
 
   const played = line.slice(0, shown);
   const position = positionAfter(fen, played);
-  const boardWidth = Math.floor(Math.min(width, height * 0.42) / 8) * 8;
+  const boardWidth = Math.floor(Math.min(width, height * 0.46) / 8) * 8;
   const isThinking = status === 'thinking';
   const isBusy = status === 'reading' || status === 'saving';
+  const isAsking = isUndecided && !hasNoEngine && !gameResult(fen);
   const solution = finishLines(lines);
 
   /** Lets Stockfish go on from a position in the solution. */
@@ -105,6 +109,7 @@ export function SolutionStep(props: SolutionStepProps) {
     );
     const next = playMove(position.fen, known ?? from + to);
     if (!next) return false;
+    setIsUndecided(false);
     stop();
     const path = [...played, known ?? from + to];
     const changed = addMove(lines, played, path[shown]);
@@ -182,85 +187,98 @@ export function SolutionStep(props: SolutionStepProps) {
           hintSquare={null}
           onMove={tryMove}
         />
-        <ControlBar>
-          <IconButton
-            icon="arrow-back"
-            color={colors.accent}
-            label="Previous move"
-            onPress={shown > 0 ? () => setShown(shown - 1) : undefined}
+        {isAsking ? (
+          <SolverQuestion
+            onYes={() => {
+              setIsUndecided(false);
+              suggest({ lines, played }, length);
+            }}
+            onNo={() => setIsUndecided(false)}
           />
-          <IconButton
-            icon="arrow-forward"
-            color={colors.accent}
-            label="Next move"
+        ) : (
+          <>
+            <ControlBar>
+              <IconButton
+                icon="arrow-back"
+                color={colors.accent}
+                label="Previous move"
+                onPress={shown > 0 ? () => setShown(shown - 1) : undefined}
+              />
+              <IconButton
+                icon="arrow-forward"
+                color={colors.accent}
+                label="Next move"
+                onPress={
+                  shown < line.length ? () => setShown(shown + 1) : undefined
+                }
+              />
+              <IconButton
+                icon="delete-outline"
+                color={colors.accent}
+                label="Delete this move and what follows it"
+                onPress={shown > 0 && !isBusy ? remove : undefined}
+              />
+              <IconButton
+                icon="photo-camera"
+                color={colors.accent}
+                label="Take a photo of the solution"
+                onPress={isBusy ? undefined : () => read('camera')}
+              />
+              <IconButton
+                icon="image"
+                color={colors.accent}
+                label="Choose a picture of the solution"
+                onPress={isBusy ? undefined : () => read('library')}
+              />
+            </ControlBar>
+            <View style={styles.words}>
+              {status === 'reading' ? (
+                <ActivityIndicator
+                  color={colors.accent}
+                  accessibilityLabel="Reading the solution"
+                />
+              ) : (
+                <LineList
+                  fen={fen}
+                  lines={lines}
+                  played={played}
+                  onSelect={(selected, moveCount) => {
+                    setLine(selected);
+                    setShown(moveCount);
+                  }}
+                />
+              )}
+              {!hasNoEngine && (
+                <SolverBar
+                  length={length}
+                  isThinking={isThinking}
+                  onLengthChange={(next) => {
+                    setLength(next);
+                    // Shows at once what the other length looks like.
+                    if (origin) suggest(origin, next);
+                  }}
+                  onStart={
+                    isBusy || gameResult(position.fen)
+                      ? undefined
+                      : () => suggest({ lines, played }, length)
+                  }
+                  onStop={stop}
+                />
+              )}
+            </View>
+          </>
+        )}
+      </ScrollView>
+      {!isAsking && (
+        <View style={styles.action}>
+          <TextButton
+            label="Save puzzle"
             onPress={
-              shown < line.length ? () => setShown(shown + 1) : undefined
+              solution.length > 0 && !isBusy && !isThinking ? save : undefined
             }
           />
-          <IconButton
-            icon="delete-outline"
-            color={colors.accent}
-            label="Delete this move and what follows it"
-            onPress={shown > 0 && !isBusy ? remove : undefined}
-          />
-          <IconButton
-            icon="photo-camera"
-            color={colors.accent}
-            label="Take a photo of the solution"
-            onPress={isBusy ? undefined : () => read('camera')}
-          />
-          <IconButton
-            icon="image"
-            color={colors.accent}
-            label="Choose a picture of the solution"
-            onPress={isBusy ? undefined : () => read('library')}
-          />
-        </ControlBar>
-        <View style={styles.words}>
-          {status === 'reading' ? (
-            <ActivityIndicator
-              color={colors.accent}
-              accessibilityLabel="Reading the solution"
-            />
-          ) : (
-            <LineList
-              fen={fen}
-              lines={lines}
-              played={played}
-              onSelect={(selected, moveCount) => {
-                setLine(selected);
-                setShown(moveCount);
-              }}
-            />
-          )}
-          {!hasNoEngine && (
-            <SolverPanel
-              length={length}
-              isThinking={isThinking}
-              isFromHere={shown > 0}
-              onLengthChange={(next) => {
-                setLength(next);
-                // Shows at once what the other length looks like.
-                if (origin) suggest(origin, next);
-              }}
-              onStart={
-                isBusy || gameResult(position.fen)
-                  ? undefined
-                  : () => suggest({ lines, played }, length)
-              }
-              onStop={stop}
-            />
-          )}
         </View>
-      </ScrollView>
-      <View style={styles.action}>
-        <TextButton
-          label="Save puzzle"
-          onPress={
-            solution.length > 0 && !isBusy && !isThinking ? save : undefined
-          }
-        />
-      </View>
+      )}
       <Reader page="text" ref={reader} />
       {!hasNoEngine && (
         <Solver
@@ -277,7 +295,7 @@ export function SolutionStep(props: SolutionStepProps) {
 }
 
 const styles = StyleSheet.create({
-  content: { alignItems: 'center', gap: 16, paddingBottom: 12 },
+  content: { flexGrow: 1, alignItems: 'center', gap: 16, paddingBottom: 12 },
   words: { alignSelf: 'stretch', gap: 10, paddingHorizontal: 20 },
   action: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
 });

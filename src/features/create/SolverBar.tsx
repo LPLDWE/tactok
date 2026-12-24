@@ -1,3 +1,4 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import {
   ActivityIndicator,
   Pressable,
@@ -5,7 +6,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { TextButton } from '../../components/TextButton';
+import { IconButton } from '../../components/IconButton';
 import { MAX_LENGTH } from '../../lib/suggest';
 import { colors, fonts } from '../../theme';
 
@@ -14,34 +15,46 @@ const LENGTHS = [
   ...Array.from({ length: MAX_LENGTH }, (_, index) => index + 1),
 ];
 
-type SolverPanelProps = {
+type SolverBarProps = {
   /** Null lets Stockfish decide. */
   length: number | null;
   isThinking: boolean;
-  /** False at the start of the puzzle. */
-  isFromHere: boolean;
   onLengthChange: (length: number | null) => void;
   /** Without a handler, there is nothing to look for. */
   onStart?: () => void;
   onStop: () => void;
 };
 
-/** Asks Stockfish for a solution, and for how many moves. */
-export function SolverPanel(props: SolverPanelProps) {
-  const { length, isThinking, isFromHere } = props;
-  const { onLengthChange, onStart, onStop } = props;
+/** Stockfish in one row: start or stop it, and for how many moves. */
+export function SolverBar(props: SolverBarProps) {
+  const { length, isThinking, onLengthChange, onStart, onStop } = props;
   return (
-    <View style={styles.panel}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Your moves in the solution</Text>
-        {isThinking && (
-          <ActivityIndicator
-            color={colors.accent}
-            accessibilityLabel="Stockfish is looking for the solution"
-          />
-        )}
-      </View>
-      <View style={styles.lengths} accessibilityRole="radiogroup">
+    <View style={styles.bar}>
+      {isThinking ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Stop Stockfish"
+          onPress={onStop}
+          style={({ pressed }) => [styles.stop, pressed && styles.pressed]}
+        >
+          <ActivityIndicator size="large" color={colors.accent} />
+          <View style={styles.stopIcon}>
+            <MaterialIcons name="stop" size={18} color={colors.accent} />
+          </View>
+        </Pressable>
+      ) : (
+        <IconButton
+          icon="memory"
+          color={colors.accent}
+          label="Solve from here with Stockfish"
+          onPress={onStart}
+        />
+      )}
+      <View
+        style={styles.lengths}
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Your moves in the solution"
+      >
         {LENGTHS.map((option) => {
           const isChosen = option === length;
           const label = `Up to ${option} ${option === 1 ? 'move' : 'moves'}`;
@@ -65,43 +78,41 @@ export function SolverPanel(props: SolverPanelProps) {
           );
         })}
       </View>
-      {isThinking ? (
-        <TextButton label="Stop" onPress={onStop} />
-      ) : (
-        <TextButton
-          label={isFromHere ? 'Go on with Stockfish' : 'Solve with Stockfish'}
-          onPress={onStart}
-        />
-      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: {
-    gap: 10,
-    marginTop: 6,
-    padding: 12,
-    borderRadius: 20,
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    padding: 4,
+    borderRadius: 28,
     backgroundColor: colors.surface,
   },
-  header: { flexDirection: 'row', gap: 10, paddingHorizontal: 6 },
-  title: {
-    flex: 1,
-    color: colors.text,
-    fontFamily: fonts.medium,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  lengths: { flexDirection: 'row' },
-  length: {
-    flex: 1,
-    minHeight: 44,
+  stop: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
   },
-  auto: { flex: 1.6 },
+  stopIcon: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { backgroundColor: colors.surfacePressed },
+  lengths: { flex: 1, flexDirection: 'row' },
+  length: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 24,
+  },
+  auto: { flex: 1.8 },
   chosen: { backgroundColor: colors.selectedTool },
   label: {
     color: colors.textMuted,
