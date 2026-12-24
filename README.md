@@ -51,7 +51,12 @@ We want a tactics app that:
 
 ---
 
-There is no app to install yet. To work on the project, clone it and enable the commit message check:
+Once a version is released, you can install it on Android:
+
+1. Open the [latest release](https://github.com/LPLDWE/tactok/releases/latest) on your phone and download the `.apk` file under *Assets*.
+2. Open the file and allow your browser to install apps.
+
+To work on the project, clone it and enable the commit message check:
 
 ```bash
 git clone https://github.com/LPLDWE/tactok.git
