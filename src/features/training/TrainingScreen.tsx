@@ -2,6 +2,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { TextButton } from '../../components/TextButton';
+import { getPlayerProgress, PlayerProgress } from '../../db/progress';
 import { getRating } from '../../db/rating';
 import { getTraining, saveAttempt, Training } from '../../db/training';
 import { fillStock } from '../offline/stock';
@@ -19,6 +20,7 @@ export function TrainingScreen() {
     training: Training;
     rating: number;
   } | null>(null);
+  const [progress, setProgress] = useState<PlayerProgress | null>(null);
   const [wantsMore, setWantsMore] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const lastSave = useRef<Promise<void>>(Promise.resolve());
@@ -33,15 +35,29 @@ export function TrainingScreen() {
   const load = useCallback(() => {
     async function read() {
       await lastSave.current;
-      const training = await getTraining(db, new Date());
-      return { training, rating: await getRating(db) };
+      const now = new Date();
+      const training = await getTraining(db, now);
+      const rating = await getRating(db);
+      return { training, rating, progress: await getPlayerProgress(db, now) };
     }
     read()
-      .then((result) => {
+      .then(({ training, rating, progress }) => {
         setWantsMore(false);
-        setLoaded((last) => ({ round: (last?.round ?? 0) + 1, ...result }));
+        setProgress(progress);
+        setLoaded((last) => ({
+          round: (last?.round ?? 0) + 1,
+          training,
+          rating,
+        }));
       })
       .catch((error) => console.error('Could not load the training', error));
+  }, [db]);
+
+  /** Keeps the puzzle on the screen, unlike load. */
+  const refreshProgress = useCallback(() => {
+    getPlayerProgress(db, new Date())
+      .then(setProgress)
+      .catch((error) => console.error('Could not load the progress', error));
   }, [db]);
 
   useEffect(() => {
@@ -59,10 +75,11 @@ export function TrainingScreen() {
       if (state !== 'active') return;
       refill();
       // Never interrupts a puzzle.
-      if (!isPuzzleShown) load();
+      if (isPuzzleShown) refreshProgress();
+      else load();
     });
     return () => subscription.remove();
-  }, [isPuzzleShown, load, refill]);
+  }, [isPuzzleShown, load, refill, refreshProgress]);
 
   function closeSettings() {
     setIsSettingsOpen(false);
@@ -70,7 +87,7 @@ export function TrainingScreen() {
     if (!isPuzzleShown) load();
   }
 
-  if (!loaded || !training) return null;
+  if (!loaded || !training || !progress) return null;
   const openSettings = () => setIsSettingsOpen(true);
 
   return (
@@ -80,11 +97,12 @@ export function TrainingScreen() {
           key={loaded.round}
           puzzles={training.puzzles}
           startRating={loaded.rating}
+          progress={progress}
           onAttempt={(attempt) => {
             lastSave.current = saveAttempt(db, training.cycle, attempt).catch(
               (error) => console.error('Could not save the attempt', error),
             );
-            lastSave.current.then(refill);
+            lastSave.current.then(refreshProgress).then(refill);
           }}
           onContinue={load}
           onSettings={openSettings}

@@ -10,9 +10,12 @@ import {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
+import type { PlayerProgress } from '../../db/progress';
 import type { Attempt, TrainingPuzzle } from '../../db/training';
 import { PuzzleResult, ratingChange } from '../../lib/elo';
 import { Crown, crownFor } from '../../lib/ranks';
+import { RatingSheet } from '../progress/RatingSheet';
+import { StreakSheet } from '../progress/StreakSheet';
 import { CrownCelebration } from './CrownCelebration';
 import { PuzzleHeader } from './PuzzleHeader';
 import { pageDistance, PuzzlePage } from './PuzzlePage';
@@ -25,6 +28,8 @@ type PuzzleScreenProps = {
   /** At least one. Only read once, at the start. */
   puzzles: TrainingPuzzle[];
   startRating: number;
+  /** Read again after every puzzle. */
+  progress: PlayerProgress;
   /** Called at the end of every puzzle. */
   onAttempt: (attempt: Attempt) => void;
   /** Called from the last puzzle, once all are finished. */
@@ -34,7 +39,8 @@ type PuzzleScreenProps = {
 
 /** Swipe sideways between puzzles, tap one to play it, then swipe on. */
 export function PuzzleScreen(props: PuzzleScreenProps) {
-  const { puzzles, startRating, onAttempt, onContinue, onSettings } = props;
+  const { puzzles, startRating, progress } = props;
+  const { onAttempt, onContinue, onSettings } = props;
   const { width, height } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   // Every puzzle has a slot in the row. When one is removed, the puzzles on its far
@@ -45,7 +51,6 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
   const [settledSlot, setSettledSlot] = useState(0);
   const [loadedIds, setLoadedIds] = useState<string[]>([]);
   const [finishedIds, setFinishedIds] = useState<string[]>([]);
-  const [hasSolved, setHasSolved] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   // A new round resets the rolling number.
   const [rating, setRating] = useState<{
@@ -57,6 +62,7 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
     crown: Crown;
     rating: number;
   } | null>(null);
+  const [openSheet, setOpenSheet] = useState<'rating' | 'streak' | null>(null);
   // The last move is rated and finished at once, before the state is updated.
   const changeToSave = useRef(0);
 
@@ -180,7 +186,6 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
     focus.set(withDelay(FINISH_DELAY_MS, withTiming(0, ease)));
     if (finishedIds.includes(puzzle.id)) return;
     setFinishedIds([...finishedIds, puzzle.id]);
-    if (isSolved) setHasSolved(true);
     onAttempt({
       puzzleId: puzzle.id,
       finishedAt: new Date(),
@@ -204,8 +209,9 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
       <PuzzleHeader
         puzzleRating={currentPuzzle.rating}
         rating={rating}
-        // Real days come with the saved streak in phase 5.
-        streak={hasSolved ? 1 : 0}
+        streak={progress.streak.current}
+        onRatingPress={() => setOpenSheet('rating')}
+        onStreakPress={() => setOpenSheet('streak')}
       />
       <GestureDetector gesture={swipe}>
         <View style={styles.pages}>
@@ -239,8 +245,20 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
           })}
         </View>
       </GestureDetector>
+      <RatingSheet
+        isOpen={openSheet === 'rating'}
+        rating={rating.before + (rating.change ?? 0)}
+        statistics={progress.statistics}
+        onClose={() => setOpenSheet(null)}
+      />
+      <StreakSheet
+        isOpen={openSheet === 'streak'}
+        streak={progress.streak}
+        onClose={() => setOpenSheet(null)}
+      />
       <CrownCelebration
-        reached={reachedCrown}
+        // Waits for an open sheet, because iOS shows only one modal at a time.
+        reached={openSheet ? null : reachedCrown}
         onClose={() => setReachedCrown(null)}
       />
     </View>

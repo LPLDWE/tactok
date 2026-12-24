@@ -113,11 +113,15 @@ The crown next to your rating changes as you climb, and a new one gets its own m
 | Ruby | 2500 |
 | Legend | 2700 |
 
+Tap your rating to swipe through all crowns. The ones you have not earned yet are gray, and a crown you earned stays yours if your rating drops. Below them you see how many puzzles you have solved, with repeats from later cycles.
+
 #### Keep your streak
 
 - Solve at least one puzzle a day to extend your streak.
 - On rest days between cycles, up to seven days, your streak is paused.
 - If you miss a training day, it goes back to zero.
+
+Tap the flame to see your streak, your longest one, and on how many days you solved a puzzle.
 
 ### Training Method
 

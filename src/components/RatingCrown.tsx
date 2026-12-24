@@ -50,14 +50,21 @@ const STAR =
 const SPARKLES =
   'M5 3L6.3 6.7L10 8L6.3 9.3L5 13L3.7 9.3L0 8L3.7 6.7ZM43 3L44.3 6.7L48 8L44.3 9.3L43 13L41.7 9.3L38 8L41.7 6.7Z';
 
-type RatingCrownProps = { crown: Crown; size: number };
+type RatingCrownProps = {
+  crown: Crown;
+  size: number;
+  /** Gray, because the player has not earned it yet. */
+  isLocked?: boolean;
+};
 
 /** Every crown has more details than the one before. */
-export function RatingCrown({ crown, size }: RatingCrownProps) {
-  const palette = colors.crowns[crown];
+export function RatingCrown(props: RatingCrownProps) {
+  const { crown, size, isLocked = false } = props;
+  const palette = isLocked ? colors.crownLocked : colors.crowns[crown];
   // On the web, all drawings on the page share their ids.
-  const fillId = `crown-${crown}`;
-  const glowId = `crown-glow-${crown}`;
+  const id = isLocked ? 'locked' : crown;
+  const fillId = `crown-${id}`;
+  const glowId = `crown-glow-${id}`;
   const metal = {
     fill: `url(#${fillId})`,
     stroke: palette.outline,
