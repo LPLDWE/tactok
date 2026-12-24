@@ -76,11 +76,14 @@ export const colors = {
   // Drawn on top of a square, so they work on light and dark ones.
   lastMove: 'rgba(0, 155, 199, 0.41)',
   selected: 'rgba(20, 85, 30, 0.5)',
-  wrongMove: 'rgba(211, 47, 47, 0.6)',
   hint: 'rgba(255, 170, 0, 0.6)',
   bestMove: '#1565c0',
   legalTarget: 'rgba(20, 60, 20, 0.35)',
   dropTarget: '#ffffff',
+  // The badges for a right and a wrong move, with the icon and ring on top.
+  moveCorrect: '#2e7d32',
+  moveWrong: '#d32f2f',
+  onMoveBadge: '#ffffff',
 
   evaluationWhite: '#f2f2f2',
   evaluationBlack: '#4a4a4a',
