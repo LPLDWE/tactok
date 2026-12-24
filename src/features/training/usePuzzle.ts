@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { PuzzleResult } from '../../lib/elo';
 import { playMove, Position, Puzzle, sideToMove } from '../../lib/puzzle';
+import { vibrate } from './haptics';
 
 const AUTO_MOVE_DELAY_MS = 700;
 
@@ -88,10 +89,14 @@ export function usePuzzle(puzzle: Puzzle, { onRated, onFinish }: PuzzleEvents) {
         // Solving with a tip does not change the rating.
         if (!hasFailed && !hasUsedTip) onRated('solved');
         onFinish(true);
+        vibrate('solved');
+      } else {
+        vibrate('move');
       }
       return true;
     }
     fail();
+    vibrate('wrong');
     setWrongMove({ from, to });
     setIsTipShown(false);
     return false;

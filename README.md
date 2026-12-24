@@ -96,7 +96,7 @@ You start at 1500. Each puzzle changes your rating once, by up to 32 points (Elo
 - Play a wrong move or look at the solution and it goes down, more for easier puzzles.
 - Solve it with a tip and it stays the same.
 
-The crown next to your rating changes as you climb:
+The crown next to your rating changes as you climb, and a new one gets its own moment on the screen:
 
 | Crown | From |
 | ----- | :--: |
