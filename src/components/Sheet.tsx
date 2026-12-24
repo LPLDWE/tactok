@@ -36,7 +36,9 @@ export function Sheet({ isOpen, title, onClose, children }: SheetProps) {
       navigationBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={styles.screen}>
+      {/* Android first lays out a modal without the space behind the system bars. With
+          the full height from the start, the sheet does not slide too far up. */}
+      <View style={[styles.screen, { minHeight: height }]}>
         {/* Screen readers have the close button. */}
         <Pressable
           style={styles.scrim}
