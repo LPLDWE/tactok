@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { TacticCamera } from '../../components/TacticCamera';
+import { TacticScan } from '../../components/TacticScan';
 import { colors } from '../../theme';
 
 /** Floats above the bottom right corner and opens the form for a new puzzle. */
@@ -19,7 +19,7 @@ export function AddButton({ onPress }: { onPress: () => void }) {
         onPress={onPress}
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
-        <TacticCamera size={46} />
+        <TacticScan size={46} />
       </Pressable>
     </Animated.View>
   );

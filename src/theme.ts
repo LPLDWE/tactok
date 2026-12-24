@@ -79,12 +79,10 @@ export const colors = {
     core: '#8b8b8b',
     outline: '#b5b5b5',
   },
-  tacticCamera: {
-    top: '#7fdb84',
-    bottom: '#2a7d33',
-    lens: '#0f2e16',
-    flash: '#ffd54f',
-    outline: '#eafbe9',
+  tacticScan: {
+    top: '#69e29b',
+    bottom: '#1b8a4a',
+    outline: '#e3fcee',
   },
 
   squareLight: '#ffffdd',

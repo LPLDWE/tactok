@@ -98,7 +98,7 @@ Under the board, the light bulb gives you a tip and the flag gives up and shows 
 
 #### Add your own puzzles
 
-1. Tap the camera with the knight at the bottom right.
+1. Tap the knight in the frame at the bottom right.
 2. Take a photo of a diagram, choose a screenshot, or set up the board yourself. If there are several diagrams in the picture, tap the one you want.
 3. Check the position. Squares that were hard to read are marked, and you can lay your picture over the board to compare. Choose who is to move.
 4. Play the solution for both sides, or take a photo of it. A page with many solutions is fine, Tactok looks for the one that fits the position.
