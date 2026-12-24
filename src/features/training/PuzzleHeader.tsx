@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { DifficultyBars } from '../../components/DifficultyBars';
 import { RatingCrown } from '../../components/RatingCrown';
 import { StreakFlame } from '../../components/StreakFlame';
@@ -14,11 +14,14 @@ type PuzzleHeaderProps = {
   rating: { round: number; before: number; change: number | null };
   /** Days in a row. The flame is lit once it is above zero. */
   streak: number;
+  onRatingPress: () => void;
+  onStreakPress: () => void;
 };
 
 // The player's own numbers are on the outside, the puzzle is in the middle.
 export function PuzzleHeader(props: PuzzleHeaderProps) {
   const { puzzleRating, rating, streak } = props;
+  const { onRatingPress, onStreakPress } = props;
   const days = streak === 1 ? 'day' : 'days';
   const playerRating = rating.before + (rating.change ?? 0);
   const crown = crownFor(playerRating);
@@ -35,6 +38,8 @@ export function PuzzleHeader(props: PuzzleHeaderProps) {
             />
           }
           label={`Your rating: ${playerRating}, ${crown} crown`}
+          hint="Shows all crowns"
+          onPress={onRatingPress}
         />
       </View>
       <PuzzleInfo rating={puzzleRating} />
@@ -47,6 +52,8 @@ export function PuzzleHeader(props: PuzzleHeaderProps) {
             </Text>
           }
           label={`Streak: ${streak} ${days}`}
+          hint="Shows your longest streak"
+          onPress={onStreakPress}
         />
       </View>
     </View>
@@ -85,19 +92,24 @@ type StatProps = {
   icon: ReactNode;
   value: ReactNode;
   label: string;
+  /** What happens on a tap, for screen readers. */
+  hint: string;
+  onPress: () => void;
 };
 
-function Stat({ icon, value, label }: StatProps) {
+function Stat({ icon, value, label, hint, onPress }: StatProps) {
   return (
-    <View
-      style={styles.stat}
-      accessible
+    <Pressable
+      style={({ pressed }) => [styles.stat, pressed && styles.statPressed]}
+      accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint}
       accessibilityLiveRegion="polite"
+      onPress={onPress}
     >
       {icon}
       {value}
-    </View>
+    </Pressable>
   );
 }
 
@@ -139,6 +151,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: colors.surface,
   },
+  statPressed: { backgroundColor: colors.surfacePressed },
   value: {
     color: colors.text,
     fontFamily: fonts.bold,

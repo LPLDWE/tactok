@@ -16,7 +16,7 @@ export type Cycle = CycleId & {
 };
 
 /** Counts calendar days in local time, also when the clocks change. */
-function dayNumber(date: Date): number {
+export function dayNumber(date: Date): number {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS;
 }
 
@@ -47,6 +47,20 @@ export function isSetComplete(cycle: Cycle): boolean {
     TARGET_DAYS[cycle.number - 1] === 1 &&
     dayNumber(cycle.finishedAt) === dayNumber(cycle.startedAt)
   );
+}
+
+/**
+ * The day a finished cycle ended, as a day number. A first cycle that ran out of
+ * time ends after its four weeks, even if the last puzzle was days before that.
+ */
+export function lastTrainingDay(
+  { number, startedAt }: Cycle,
+  finishedAt: Date,
+  puzzlesPlayed: number,
+): number {
+  const lastPlayed = dayNumber(finishedAt);
+  if (number > 1 || puzzlesPlayed >= SET_SIZE) return lastPlayed;
+  return Math.max(lastPlayed, dayNumber(startedAt) + TARGET_DAYS[0] - 1);
 }
 
 export function cycleAfter(cycle: Cycle): CycleId {
