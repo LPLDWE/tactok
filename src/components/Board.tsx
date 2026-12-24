@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Chessboard } from 'react-native-chessboardjs';
 import { giocoPieces } from '../assets/pieces/gioco';
 import { legalTargets, Position, Side, sideToMove } from '../lib/puzzle';
-import { colors, fonts } from '../theme';
+import { colors } from '../theme';
 import { MoveBadge } from './MoveBadge';
 import { Piece, PieceType } from './Piece';
+import { SquareLabels } from './SquareLabels';
 
 const pieces = Object.fromEntries(
   (Object.keys(giocoPieces) as PieceType[]).map((type) => [
@@ -74,9 +75,6 @@ export function Board(props: BoardProps) {
     return null;
   }
 
-  const lastFile = orientation === 'white' ? 'h' : 'a';
-  const bottomRank = orientation === 'white' ? '1' : '8';
-
   return (
     <View
       style={{ width }}
@@ -112,12 +110,7 @@ export function Board(props: BoardProps) {
           onSquareClick: ({ square, piece }) =>
             handleTap(square, piece?.pieceType),
           squareRenderer: ({ square, piece }) => {
-            const [file, rank] = square;
             const highlight = highlightOf(square);
-            const isLight = (file.charCodeAt(0) + Number(rank)) % 2 === 1;
-            const labelColor = {
-              color: isLight ? colors.squareDark : colors.squareLight,
-            };
             return (
               <View style={StyleSheet.absoluteFill}>
                 {highlight && (
@@ -128,22 +121,7 @@ export function Board(props: BoardProps) {
                     ]}
                   />
                 )}
-                {file === lastFile && (
-                  <Text
-                    allowFontScaling={false}
-                    style={[styles.label, styles.rank, labelColor]}
-                  >
-                    {rank}
-                  </Text>
-                )}
-                {rank === bottomRank && (
-                  <Text
-                    allowFontScaling={false}
-                    style={[styles.label, styles.file, labelColor]}
-                  >
-                    {file}
-                  </Text>
-                )}
+                <SquareLabels square={square} orientation={orientation} />
                 {targets.includes(square) && (
                   <View
                     style={piece ? styles.captureTarget : styles.moveTarget}
@@ -167,9 +145,6 @@ export function Board(props: BoardProps) {
 }
 
 const styles = StyleSheet.create({
-  label: { position: 'absolute', fontFamily: fonts.bold, fontSize: 10 },
-  rank: { top: 1, right: 3 },
-  file: { bottom: 1, left: 3 },
   moveTarget: {
     position: 'absolute',
     top: '35%',
