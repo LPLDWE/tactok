@@ -20,6 +20,9 @@ async function loadPage(): Promise<string> {
   return new File(asset.localUri).text();
 }
 
+/** For what it has already seen, in MB. The default of 16 is full after 2 seconds. */
+const MEMORY_MB = 64;
+
 export type EngineHandle = { send: (command: string) => void };
 
 type EngineViewProps = {
@@ -53,19 +56,20 @@ export function EngineView({ ref, onLine, onError }: EngineViewProps) {
     };
   }, []);
 
-  useImperativeHandle(ref, () => ({
-    send(command) {
-      webView.current?.injectJavaScript(
-        `window.engine.postMessage(${JSON.stringify(command)}); true;`,
-      );
-    },
-  }));
+  function send(command: string) {
+    webView.current?.injectJavaScript(
+      `window.engine.postMessage(${JSON.stringify(command)}); true;`,
+    );
+  }
+
+  useImperativeHandle(ref, () => ({ send }));
 
   function handleLine(line: string) {
     if (line.startsWith('error')) {
       console.error('The engine stopped', line);
       onError();
     } else {
+      if (line === 'uciok') send(`setoption name Hash value ${MEMORY_MB}`);
       onLine(line);
     }
   }

@@ -13,8 +13,8 @@ export type Think = (
 ) => Promise<Evaluation | null>;
 
 /** The first move matters most, and the engine remembers what it saw. */
-const FIRST_SEARCH_MS = 2000;
-const NEXT_SEARCH_MS = 500;
+const FIRST_SEARCH_MS = 4000;
+const NEXT_SEARCH_MS = 1500;
 
 /** Longer solutions are hard to remember. Counts only the player's moves. */
 export const MAX_LENGTH = 6;
