@@ -1,17 +1,15 @@
 import { ReactNode } from 'react';
 import {
-  Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, { Easing, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts } from '../theme';
 import { IconButton } from './IconButton';
+import { SlideModal } from './SlideModal';
 
 export const SHEET_MAX_WIDTH = 480;
 
@@ -28,29 +26,14 @@ export function Sheet({ isOpen, title, onClose, children }: SheetProps) {
   const { height } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
   return (
-    <Modal
-      visible={isOpen}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      navigationBarTranslucent
-      onRequestClose={onClose}
-    >
-      {/* Android first lays out a modal without the space behind the system bars. With
-          the full height from the start, the sheet does not slide too far up. */}
-      <View style={[styles.screen, { minHeight: height }]}>
-        {/* Screen readers have the close button. */}
-        <Pressable
-          style={styles.scrim}
-          accessible={false}
-          importantForAccessibility="no"
-          onPress={onClose}
-        />
-        <Animated.View
-          entering={SlideInDown.duration(280).easing(Easing.out(Easing.cubic))}
-          style={[styles.sheet, { maxHeight: height - top - 16 }]}
-          accessibilityViewIsModal
-        >
+    <SlideModal
+      isOpen={isOpen}
+      onClose={onClose}
+      color={colors.surface}
+      style={[styles.sheet, { maxHeight: height - top - 16 }]}
+      handle={
+        <>
+          <View style={styles.grip} />
           <View style={styles.header}>
             <Text style={styles.title} accessibilityRole="header">
               {title}
@@ -62,33 +45,41 @@ export function Sheet({ isOpen, title, onClose, children }: SheetProps) {
               onPress={onClose}
             />
           </View>
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={{ paddingBottom: bottom + 20 }}
-          >
-            {children}
-          </ScrollView>
-        </Animated.View>
-      </View>
-    </Modal>
+        </>
+      }
+    >
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={{ paddingBottom: bottom + 20 }}
+      >
+        {children}
+      </ScrollView>
+    </SlideModal>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   sheet: {
     width: '100%',
     maxWidth: SHEET_MAX_WIDTH,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    backgroundColor: colors.surface,
+  },
+  // Shows that the sheet can be dragged.
+  grip: {
+    alignSelf: 'center',
+    width: 36,
+    height: 4,
+    marginTop: 10,
+    borderRadius: 2,
+    backgroundColor: colors.textMuted,
+    opacity: 0.5,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 12,
+    paddingTop: 2,
     paddingLeft: 20,
     paddingRight: 8,
   },

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Board } from '../../components/Board';
 import { ControlBar } from '../../components/ControlBar';
 import { IconButton } from '../../components/IconButton';
+import { SlideModal } from '../../components/SlideModal';
 import { playMove, Position, Side } from '../../lib/puzzle';
 import {
   Evaluation,
@@ -34,18 +34,14 @@ type AnalysisProps = {
 export function AnalysisModal(props: AnalysisProps & { isOpen: boolean }) {
   const { isOpen, ...analysis } = props;
   return (
-    <Modal
-      visible={isOpen}
-      animationType="slide"
-      statusBarTranslucent
-      navigationBarTranslucent
-      onRequestClose={props.onClose}
+    <SlideModal
+      isOpen={isOpen}
+      onClose={props.onClose}
+      color={colors.background}
+      style={styles.root}
     >
-      {/* A modal is a window of its own, so gestures need their own root. */}
-      <GestureHandlerRootView style={styles.root}>
-        <Analysis {...analysis} />
-      </GestureHandlerRootView>
-    </Modal>
+      <Analysis {...analysis} />
+    </SlideModal>
   );
 }
 
@@ -163,8 +159,8 @@ function Analysis(props: AnalysisProps) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.background },
+  root: { flex: 1, width: '100%' },
+  screen: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

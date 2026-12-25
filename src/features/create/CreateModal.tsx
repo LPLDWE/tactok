@@ -1,9 +1,9 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from '../../components/IconButton';
+import { SlideModal } from '../../components/SlideModal';
 import { Toast } from '../../components/Toast';
 import { saveOwnPuzzle } from '../../db/ownPuzzles';
 import type { Lines } from '../../lib/lines';
@@ -38,18 +38,21 @@ const titles: Record<Step, string> = {
   solution: 'Solution',
 };
 
-type CreateProps = {
+type CreateModalProps = {
+  isOpen: boolean;
   onClose: () => void;
   onSaved: () => void;
 };
 
 /** Adds a puzzle: from a picture or by hand, then its solution. */
-export function CreateModal(props: CreateProps & { isOpen: boolean }) {
-  const { isOpen, ...create } = props;
-  return isOpen ? <Create {...create} /> : null;
+export function CreateModal(props: CreateModalProps) {
+  // A new key forgets the last puzzle, but only once it is out of sight.
+  const [round, setRound] = useState(0);
+  return <Create key={round} {...props} onClosed={() => setRound(round + 1)} />;
 }
 
-function Create({ onClose, onSaved }: CreateProps) {
+function Create(props: CreateModalProps & { onClosed: () => void }) {
+  const { isOpen, onClose, onSaved, onClosed } = props;
   const db = useSQLiteContext();
   const { top, bottom } = useSafeAreaInsets();
   const [step, setStep] = useState<Step>('source');
@@ -90,114 +93,107 @@ function Create({ onClose, onSaved }: CreateProps) {
   }
 
   return (
-    <Modal
-      visible
-      animationType="slide"
-      statusBarTranslucent
-      navigationBarTranslucent
-      onRequestClose={goBack}
+    <SlideModal
+      isOpen={isOpen}
+      onClose={onClose}
+      onBack={goBack}
+      onClosed={onClosed}
+      color={colors.background}
+      style={[styles.screen, { paddingTop: top, paddingBottom: bottom }]}
     >
-      {/* A modal is a window of its own, so gestures need their own root. */}
-      <GestureHandlerRootView
-        style={[styles.screen, { paddingTop: top, paddingBottom: bottom }]}
-      >
-        <View style={styles.header}>
-          {step !== 'source' && (
-            <IconButton
-              icon="arrow-back"
-              color={colors.text}
-              label="Back"
-              onPress={goBack}
-            />
-          )}
-          <Text
-            style={[styles.title, step === 'source' && styles.firstTitle]}
-            accessibilityRole="header"
-          >
-            {titles[step]}
-          </Text>
-          {step === 'solution' && (
-            <IconButton
-              icon="info-outline"
-              color={colors.text}
-              label="How to add the solution"
-              onPress={() => setIsHelpOpen(true)}
-            />
-          )}
+      <View style={styles.header}>
+        {step !== 'source' && (
           <IconButton
-            icon="close"
+            icon="arrow-back"
             color={colors.text}
-            label="Close"
-            onPress={onClose}
-          />
-        </View>
-        {step === 'source' && (
-          <SourceStep
-            onPicture={openPicture}
-            onError={showError}
-            onByHand={() => {
-              setDraft(emptyDraft);
-              setStep('position');
-            }}
+            label="Back"
+            onPress={goBack}
           />
         )}
-        {step === 'picture' && picture && (
-          <PictureStep
-            picture={picture}
-            onRead={({ pieces, unsure, photo }) => {
-              // The picture shows Black at the bottom in some puzzles.
-              const side = sideAtBottom(pieces);
-              setDraft({
-                pieces: side === 'white' ? pieces : turnAround(pieces),
-                bottom: side,
-                // Diagrams mostly show the side that is to move at the bottom.
-                sideToMove: side,
-                unsure: side === 'white' ? unsure : unsure.map((i) => 63 - i),
-                photo,
-              });
-              setStep('position');
-            }}
-            onFail={(message) => {
-              backToSource();
-              showError(message);
-            }}
-          />
-        )}
-        {step === 'position' && (
-          <PositionStep
-            draft={draft}
-            onChange={setDraft}
-            onDone={() => setStep('solution')}
-          />
-        )}
+        <Text
+          style={[styles.title, step === 'source' && styles.firstTitle]}
+          accessibilityRole="header"
+        >
+          {titles[step]}
+        </Text>
         {step === 'solution' && (
-          <SolutionStep
-            fen={toFen(draft.pieces, draft.sideToMove)}
-            orientation={draft.sideToMove}
-            onSave={save}
-            onError={showError}
+          <IconButton
+            icon="info-outline"
+            color={colors.text}
+            label="How to add the solution"
+            onPress={() => setIsHelpOpen(true)}
           />
         )}
-        <SolutionHelp
-          isOpen={isHelpOpen}
-          onClose={() => setIsHelpOpen(false)}
+        <IconButton
+          icon="close"
+          color={colors.text}
+          label="Close"
+          onPress={onClose}
         />
-        {error && (
-          // Above the button of the later steps.
-          <Toast
-            key={error.id}
-            message={error.message}
-            bottom={bottom + 84}
-            onHide={() => setError(null)}
-          />
-        )}
-      </GestureHandlerRootView>
-    </Modal>
+      </View>
+      {step === 'source' && (
+        <SourceStep
+          onPicture={openPicture}
+          onError={showError}
+          onByHand={() => {
+            setDraft(emptyDraft);
+            setStep('position');
+          }}
+        />
+      )}
+      {step === 'picture' && picture && (
+        <PictureStep
+          picture={picture}
+          onRead={({ pieces, unsure, photo }) => {
+            // The picture shows Black at the bottom in some puzzles.
+            const side = sideAtBottom(pieces);
+            setDraft({
+              pieces: side === 'white' ? pieces : turnAround(pieces),
+              bottom: side,
+              // Diagrams mostly show the side that is to move at the bottom.
+              sideToMove: side,
+              unsure: side === 'white' ? unsure : unsure.map((i) => 63 - i),
+              photo,
+            });
+            setStep('position');
+          }}
+          onFail={(message) => {
+            backToSource();
+            showError(message);
+          }}
+        />
+      )}
+      {step === 'position' && (
+        <PositionStep
+          draft={draft}
+          onChange={setDraft}
+          onDone={() => setStep('solution')}
+        />
+      )}
+      {step === 'solution' && (
+        <SolutionStep
+          fen={toFen(draft.pieces, draft.sideToMove)}
+          orientation={draft.sideToMove}
+          onSave={save}
+          onError={showError}
+        />
+      )}
+      <SolutionHelp isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+      {error && (
+        // Above the button of the later steps.
+        <Toast
+          key={error.id}
+          message={error.message}
+          bottom={bottom + 84}
+          onHide={() => setError(null)}
+        />
+      )}
+    </SlideModal>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, width: '100%' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

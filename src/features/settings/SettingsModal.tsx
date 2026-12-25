@@ -1,6 +1,7 @@
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from '../../components/IconButton';
+import { SlideModal } from '../../components/SlideModal';
 import { colors, fonts } from '../../theme';
 import { OfflinePuzzles } from './OfflinePuzzles';
 
@@ -10,40 +11,34 @@ type SettingsModalProps = { isOpen: boolean; onClose: () => void };
 export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const { top, bottom } = useSafeAreaInsets();
   return (
-    <Modal
-      visible={isOpen}
-      animationType="slide"
-      statusBarTranslucent
-      navigationBarTranslucent
-      onRequestClose={onClose}
+    <SlideModal
+      isOpen={isOpen}
+      onClose={onClose}
+      color={colors.background}
+      style={[styles.screen, { paddingTop: top }]}
     >
-      <View style={[styles.screen, { paddingTop: top }]}>
-        <View style={styles.header}>
-          <Text style={styles.title} accessibilityRole="header">
-            Settings
-          </Text>
-          <IconButton
-            icon="close"
-            color={colors.text}
-            label="Close"
-            onPress={onClose}
-          />
-        </View>
-        <ScrollView
-          contentContainerStyle={[
-            styles.content,
-            { paddingBottom: bottom + 24 },
-          ]}
-        >
-          <OfflinePuzzles />
-        </ScrollView>
+      <View style={styles.header}>
+        <Text style={styles.title} accessibilityRole="header">
+          Settings
+        </Text>
+        <IconButton
+          icon="close"
+          color={colors.text}
+          label="Close"
+          onPress={onClose}
+        />
       </View>
-    </Modal>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: bottom + 24 }]}
+      >
+        <OfflinePuzzles />
+      </ScrollView>
+    </SlideModal>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, width: '100%' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
