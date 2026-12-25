@@ -34,6 +34,8 @@ export function IconButton(props: IconButtonProps) {
 
 const styles = StyleSheet.create({
   button: {
+    // Gives way on narrow screens, where a bar is full.
+    flexShrink: 1,
     width: 48,
     height: 48,
     borderRadius: 24,

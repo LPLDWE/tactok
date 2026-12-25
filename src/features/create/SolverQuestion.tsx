@@ -4,7 +4,7 @@ import { colors, fonts } from '../../theme';
 
 type SolverQuestionProps = { onYes: () => void; onNo: () => void };
 
-/** The one question before the solution. After it, SolverBar takes over. */
+/** The one question before the solution. After it, SolverButton takes over. */
 export function SolverQuestion({ onYes, onNo }: SolverQuestionProps) {
   return (
     <View style={styles.question}>

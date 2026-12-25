@@ -16,7 +16,7 @@ const topics: Topic[] = [
   },
   {
     icon: 'memory',
-    text: 'On Auto, Stockfish goes on while you have only one good move, or a sacrifice or mate is close. A number sets how many moves you have to find.',
+    text: 'Stockfish goes on from the position on the board. On Auto, it stops when you have more than one good move and no sacrifice or mate is close.',
   },
   {
     icon: 'subdirectory-arrow-right',
@@ -24,7 +24,7 @@ const topics: Topic[] = [
   },
   {
     icon: 'delete-outline',
-    text: 'Deletes the move on the board and everything after it.',
+    text: 'Deletes the move on the board and everything after it. At the start, that is the whole solution.',
   },
   {
     icon: 'flag',

@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
   StyleSheet,
+  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -19,14 +20,18 @@ import {
 } from '../../lib/lines';
 import { playMove, positionAfter, Side, sideToMove } from '../../lib/puzzle';
 import { readSolution } from '../../lib/solution';
-import { gameResult } from '../../lib/uci';
-import { colors } from '../../theme';
+import { gameResult, nameMoves } from '../../lib/uci';
+import { colors, fonts } from '../../theme';
 import { LineList } from './LineList';
 import { PictureError, pickPicture, PictureSource } from './pickPicture';
 import { Reader, ReaderHandle } from './Reader';
 import { Solver, SolverHandle } from './Solver';
-import { SolverBar } from './SolverBar';
+import { SolverButton } from './SolverButton';
 import { SolverQuestion } from './SolverQuestion';
+import { SolverSheet } from './SolverSheet';
+
+/** Long enough to follow every move on the board. */
+const REPLAY_MS = 700;
 
 type SolutionStepProps = {
   /** The position with the player to move. */
@@ -54,12 +59,13 @@ export function SolutionStep(props: SolutionStepProps) {
   const [line, setLine] = useState<string[]>([]);
   /** How many of its moves are on the board. */
   const [shown, setShown] = useState(0);
+  /** New moves are played on the board one by one, until the player takes over. */
+  const [isReplaying, setIsReplaying] = useState(false);
   const [status, setStatus] = useState<Status>('idle');
   /** Until the player has decided for or against Stockfish. */
   const [isUndecided, setIsUndecided] = useState(true);
   const [hasNoEngine, setHasNoEngine] = useState(false);
-  /** How many moves Stockfish suggests, or null to let it decide. */
-  const [length, setLength] = useState<number | null>(null);
+  const [isSolverOpen, setIsSolverOpen] = useState(false);
   /** Where the last suggestion started, until something else is changed. */
   const [origin, setOrigin] = useState<Origin | null>(null);
 
@@ -71,6 +77,22 @@ export function SolutionStep(props: SolutionStepProps) {
   const isAsking = isUndecided && !hasNoEngine && !gameResult(fen);
   const solution = finishLines(lines);
 
+  // Another try replaces the last one. Anywhere in between, Stockfish starts there.
+  const isAtLastTry = shown === line.length || shown === origin?.played.length;
+  const nextOrigin = origin && isAtLastTry ? origin : { lines, played };
+
+  useEffect(() => {
+    if (!isReplaying || shown >= line.length) return;
+    const timer = setTimeout(() => setShown(shown + 1), REPLAY_MS);
+    return () => clearTimeout(timer);
+  }, [isReplaying, shown, line.length]);
+
+  /** Shows a position that the player has chosen. */
+  function goTo(moveCount: number) {
+    setIsReplaying(false);
+    setShown(moveCount);
+  }
+
   /** Lets Stockfish go on from a position in the solution. */
   async function suggest(from: Origin, moveCount: number | null) {
     const start = positionAfter(fen, from.played).fen;
@@ -78,6 +100,7 @@ export function SolutionStep(props: SolutionStepProps) {
     setLines(from.lines);
     setLine(from.played);
     setShown(from.played.length);
+    setIsReplaying(true);
     setStatus('thinking');
     const isDone = await solver.current?.suggest(
       start,
@@ -98,8 +121,13 @@ export function SolutionStep(props: SolutionStepProps) {
 
   function stop() {
     solver.current?.stop();
-    setOrigin(null);
     setStatus('idle');
+  }
+
+  /** Before the player changes the solution. */
+  function takeOver() {
+    stop();
+    setOrigin(null);
   }
 
   function tryMove(from: string, to: string): boolean {
@@ -110,7 +138,7 @@ export function SolutionStep(props: SolutionStepProps) {
     const next = playMove(position.fen, known ?? from + to);
     if (!next) return false;
     setIsUndecided(false);
-    stop();
+    takeOver();
     const path = [...played, known ?? from + to];
     const changed = addMove(lines, played, path[shown]);
     setLines(changed);
@@ -126,18 +154,19 @@ export function SolutionStep(props: SolutionStepProps) {
     setLine(
       [line, ...all].filter(isOnPath).find((l) => all.includes(l)) ?? path,
     );
-    setShown(path.length);
+    goTo(path.length);
   }
 
+  /** At the start, this removes everything. */
   function remove() {
-    stop();
+    takeOver();
     const changed = removeMove(lines, played);
     setLines(changed);
     showMove(changed, played.slice(0, -1));
   }
 
   async function read(source: PictureSource) {
-    stop();
+    takeOver();
     try {
       // Cropping helps, because a page is full of other solutions.
       const picture = await pickPicture(source, { canCrop: true });
@@ -153,6 +182,7 @@ export function SolutionStep(props: SolutionStepProps) {
       setLines([found]);
       setLine(found);
       setShown(0);
+      setIsReplaying(true);
       setStatus('idle');
     } catch (error) {
       console.warn('Could not read the solution', error);
@@ -191,32 +221,50 @@ export function SolutionStep(props: SolutionStepProps) {
           <SolverQuestion
             onYes={() => {
               setIsUndecided(false);
-              suggest({ lines, played }, length);
+              suggest({ lines, played }, null);
             }}
             onNo={() => setIsUndecided(false)}
           />
         ) : (
           <>
-            <ControlBar>
+            <ControlBar
+              aside={
+                !hasNoEngine && (
+                  <SolverButton
+                    isThinking={isThinking}
+                    onOpen={
+                      isBusy || gameResult(position.fen)
+                        ? undefined
+                        : () => setIsSolverOpen(true)
+                    }
+                    onStop={stop}
+                  />
+                )
+              }
+            >
               <IconButton
                 icon="arrow-back"
                 color={colors.accent}
                 label="Previous move"
-                onPress={shown > 0 ? () => setShown(shown - 1) : undefined}
+                onPress={shown > 0 ? () => goTo(shown - 1) : undefined}
               />
               <IconButton
                 icon="arrow-forward"
                 color={colors.accent}
                 label="Next move"
                 onPress={
-                  shown < line.length ? () => setShown(shown + 1) : undefined
+                  shown < line.length ? () => goTo(shown + 1) : undefined
                 }
               />
               <IconButton
                 icon="delete-outline"
                 color={colors.accent}
-                label="Delete this move and what follows it"
-                onPress={shown > 0 && !isBusy ? remove : undefined}
+                label={
+                  shown > 0
+                    ? 'Delete this move and what follows it'
+                    : 'Delete the whole solution'
+                }
+                onPress={lines.length > 0 && !isBusy ? remove : undefined}
               />
               <IconButton
                 icon="photo-camera"
@@ -237,32 +285,22 @@ export function SolutionStep(props: SolutionStepProps) {
                   color={colors.accent}
                   accessibilityLabel="Reading the solution"
                 />
+              ) : lines.length === 0 ? (
+                <Text style={styles.empty} accessibilityLiveRegion="polite">
+                  {isThinking
+                    ? 'Stockfish is looking for the best move.'
+                    : 'Play the moves for both sides.'}
+                </Text>
               ) : (
                 <LineList
                   fen={fen}
                   lines={lines}
                   played={played}
                   onSelect={(selected, moveCount) => {
+                    setOrigin(null);
                     setLine(selected);
-                    setShown(moveCount);
+                    goTo(moveCount);
                   }}
-                />
-              )}
-              {!hasNoEngine && (
-                <SolverBar
-                  length={length}
-                  isThinking={isThinking}
-                  onLengthChange={(next) => {
-                    setLength(next);
-                    // Shows at once what the other length looks like.
-                    if (origin) suggest(origin, next);
-                  }}
-                  onStart={
-                    isBusy || gameResult(position.fen)
-                      ? undefined
-                      : () => suggest({ lines, played }, length)
-                  }
-                  onStop={stop}
                 />
               )}
             </View>
@@ -279,6 +317,13 @@ export function SolutionStep(props: SolutionStepProps) {
           />
         </View>
       )}
+      <SolverSheet
+        isOpen={isSolverOpen}
+        player={sideToMove(fen)}
+        lastMove={nameMoves(fen, nextOrigin.played).at(-1) ?? null}
+        onClose={() => setIsSolverOpen(false)}
+        onStart={(length) => suggest(nextOrigin, length)}
+      />
       <Reader page="text" ref={reader} />
       {!hasNoEngine && (
         <Solver
@@ -296,6 +341,13 @@ export function SolutionStep(props: SolutionStepProps) {
 
 const styles = StyleSheet.create({
   content: { flexGrow: 1, alignItems: 'center', gap: 16, paddingBottom: 12 },
-  words: { alignSelf: 'stretch', gap: 10, paddingHorizontal: 20 },
+  words: { alignSelf: 'stretch', paddingHorizontal: 20 },
+  empty: {
+    color: colors.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 16,
+    lineHeight: 23,
+    textAlign: 'center',
+  },
   action: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
 });

@@ -102,9 +102,9 @@ Under the board, the light bulb gives you a tip and the flag gives up and shows 
 2. Take a photo of a diagram, choose a screenshot, or set up the board yourself. If there are several diagrams in the picture, tap the one you want.
 3. Check the position. Squares that were hard to read are marked, and you can lay your picture over the board to compare. Choose who is to move.
 4. Tactok asks if Stockfish should solve it.
-   - *Yes*: it goes on while there is only one good move, and looks a bit further for a sacrifice or a mate. In the small bar below, you can choose how many moves you want to find instead.
+   - *Yes*: it goes on while there is only one good move, and looks a bit further for a sacrifice or a mate. With the chip next to the controls, you can start it again from any position, and choose how many moves you want to find instead.
    - *No*: play the moves for both sides, or take a photo of the solution. A page with many solutions is fine, Tactok looks for the one that fits the position.
-5. Change what is wrong. Another move becomes a variation, and the bin deletes a move with everything after it. While you train, each of your variations counts as right, and the opponent picks one of theirs.
+5. Change what is wrong. Another move becomes a variation, and the bin deletes a move with everything after it. At the start, that is the whole solution. While you train, each of your variations counts as right, and the opponent picks one of theirs.
 
 Your puzzles come first in the feed and join the set you are training. You play the first move in them, like in a book. They do not change your rating.
 

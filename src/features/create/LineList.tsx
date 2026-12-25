@@ -1,5 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Lines, sharedLength } from '../../lib/lines';
 import { positionAfter } from '../../lib/puzzle';
 import { nameMoves } from '../../lib/uci';
@@ -26,7 +27,7 @@ export function LineList({ fen, lines, played, onSelect }: LineListProps) {
           line.slice(start),
         );
         return (
-          <View key={line.join(' ')} style={styles.row}>
+          <View key={line.slice(0, start + 1).join(' ')} style={styles.row}>
             {index > 0 && (
               <MaterialIcons
                 name="subdirectory-arrow-right"
@@ -39,24 +40,30 @@ export function LineList({ fen, lines, played, onSelect }: LineListProps) {
             <View style={styles.moves}>
               {after.map((name, i) => {
                 const length = start + i + 1;
+                // "24. Qh7+" is a number and a move, "Kf8" only a move.
+                const [move, number] = name.split(' ').reverse();
                 const isShown =
                   played.length === length &&
-                  played.every((move, k) => line[k] === move);
+                  played.every((other, k) => line[k] === other);
                 return (
-                  <Pressable
-                    key={length}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isShown }}
-                    onPress={() => onSelect(line, length)}
-                    style={({ pressed }) => [
-                      styles.move,
-                      (pressed || isShown) && styles.shown,
-                    ]}
-                  >
-                    <Text style={[styles.name, index > 0 && styles.variation]}>
-                      {name}
-                    </Text>
-                  </Pressable>
+                  <Animated.View key={length} entering={FadeIn.duration(220)}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isShown }}
+                      onPress={() => onSelect(line, length)}
+                      style={({ pressed }) => [
+                        styles.move,
+                        (pressed || isShown) && styles.shown,
+                      ]}
+                    >
+                      <Text
+                        style={[styles.name, index > 0 && styles.variation]}
+                      >
+                        {number && <Text style={styles.number}>{number} </Text>}
+                        {move}
+                      </Text>
+                    </Pressable>
+                  </Animated.View>
                 );
               })}
             </View>
@@ -68,7 +75,14 @@ export function LineList({ fen, lines, played, onSelect }: LineListProps) {
 }
 
 const styles = StyleSheet.create({
-  list: { alignSelf: 'stretch', gap: 4 },
+  list: {
+    alignSelf: 'stretch',
+    gap: 4,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 24,
+    backgroundColor: colors.surface,
+  },
   row: { flexDirection: 'row' },
   arrow: { marginTop: 10, marginRight: 2 },
   moves: { flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
@@ -85,5 +99,6 @@ const styles = StyleSheet.create({
     fontSize: 19,
     lineHeight: 26,
   },
+  number: { color: colors.textMuted, fontFamily: fonts.medium },
   variation: { fontFamily: fonts.medium, fontSize: 17 },
 });

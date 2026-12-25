@@ -26,6 +26,8 @@ test('knows every move that can follow', () => {
 test('removes a move with everything after it', () => {
   assert.deepEqual(removeMove([MAIN], ['a', 'b']), [['a']]);
   assert.deepEqual(removeMove([MAIN], ['a']), []);
+  // Before the first move, that is everything.
+  assert.deepEqual(removeMove([MAIN, ['x']], []), []);
   // The variation takes the place of the main line.
   assert.deepEqual(removeMove([MAIN, ['x']], ['a']), [['x']]);
   assert.deepEqual(removeMove([MAIN, ['a', 'x']], ['a', 'b']), [['a', 'x']]);
